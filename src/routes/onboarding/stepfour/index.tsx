@@ -12,7 +12,7 @@ import StepProgress from '@/components/ui/stepProgress';
 import { formatNaira } from '@/lib/money';
 import { openPaystackPopup } from '@/lib/paystack';
 import { cn } from 'cn';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clock4 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -278,9 +278,12 @@ export default function StepFour() {
         })}
       </div>
 
-      <div className="border p-10 rounded-2xl flex gap-2 justify-between items-center">
-        <div>
-          <p>Not ready to pay yet?</p>
+      <div className="border p-10 rounded-2xl flex gap-5 items-center">
+        <div className="p-2.5 bg-primary-subtle size-fit rounded-lg">
+          <Clock4 size={20} className="text-primary" />
+        </div>
+        <div className="grow">
+          <p className="text-h5-semibold">Not ready to pay yet?</p>
           <p>
             Use everything free for 7 days. No card needed. Pick a plan when
             you're ready
