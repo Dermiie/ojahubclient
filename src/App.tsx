@@ -4,6 +4,7 @@ import router from './routes';
 import { setAuthHandlers } from './api/api';
 import { authKeys } from './api/auth/authApi';
 import { queryClient } from './lib/queryClient';
+import { UserProvider } from './provider/user-provider';
 
 const LOGIN = '/auth/login';
 const ONBOARDING_START = '/onboarding/step-one';
@@ -31,7 +32,9 @@ export default function App() {
   return (
     <>
       <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
+        <UserProvider>
+          <RouterProvider router={router} />
+        </UserProvider>
       </QueryClientProvider>
     </>
   );
