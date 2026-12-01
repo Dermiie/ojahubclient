@@ -279,6 +279,13 @@ const routes: RouteObject[] = [
     return { Component };
   },
 },
+{
+  path: 'products/stock',
+  lazy: async () => {
+    const { default: Component } = await import('@/features/products/add-adjust-stock-page');
+    return { Component };
+  },
+},
 
               // LOCATIONS
               {

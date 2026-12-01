@@ -1,4 +1,5 @@
 // The Opening stock list on the mobile Edit page: just shows the numbers, no changing here.
+import { Link, useParams } from "react-router";
 import { LOCATIONS } from "../data/sample-data";
 
 type Props = {
@@ -8,6 +9,9 @@ type Props = {
 };
 
 export default function EditProductStock({ unit, stock }: Props) {
+  // the id of the product being edited, from the address
+  const { productId } = useParams();
+
   // only the locations that have some stock
   const rows = Object.entries(stock).filter(([, amount]) => amount > 0);
 
@@ -32,10 +36,15 @@ export default function EditProductStock({ unit, stock }: Props) {
         </div>
       ))}
 
-      {/* the note, the link will go to the Add or adjust stock page later */}
+      {/* the note, the link goes to the Add or adjust stock page with this product picked */}
       <p className="text-[12px] leading-[1.3] tracking-[-0.02em] text-text-secondary">
         To change counts later, use{" "}
-        <span className="font-medium text-[#257349]">Add or adjust stock</span>{" "}
+        <Link
+          to={`/products/stock?product=${productId}`}
+          className="font-medium text-[#257349]"
+        >
+          Add or adjust stock
+        </Link>{" "}
         so every change is recorded.
       </p>
     </div>
