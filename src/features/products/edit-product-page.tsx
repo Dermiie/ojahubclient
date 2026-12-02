@@ -1,5 +1,5 @@
 // The Edit product page: the same form as Add product, filled in with the product.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
@@ -20,13 +20,18 @@ const SAMPLE_BREAKS: PriceBreak[] = [
   { id: "break-2", customer: "bulk", quantity: 20, price: "8000" },
 ];
 
+// the error message for each box that has a problem, empty means no problem
+type Errors = { name?: string; retail?: string };
+
 // the form, it starts filled in with the product
 function EditProductForm({ product }: { product: Product }) {
   const navigate = useNavigate();
 
   // the price of one customer type, empty if the product has none
   const tierPrice = (label: string) =>
-    String(product.priceTiers?.find((tier) => tier.label === label)?.price ?? "");
+    String(
+      product.priceTiers?.find((tier) => tier.label === label)?.price ?? "",
+    );
 
   const [name, setName] = useState(product.name);
   const [soldBy, setSoldBy] = useState<string>(product.unit);
@@ -43,10 +48,36 @@ function EditProductForm({ product }: { product: Product }) {
   const [priceBreaks, setPriceBreaks] = useState<PriceBreak[]>(
     product.id === "super-wax-ankara" ? SAMPLE_BREAKS : [],
   );
+  // the errors to show, they only appear after Save is clicked
+  const [errors, setErrors] = useState<Errors>({});
+  // counts every click on Save, so we know when to scroll to an error
+  const [saveClicks, setSaveClicks] = useState(0);
+
+  // after Save is clicked, scroll to the first red box that is on the screen
+  useEffect(() => {
+    if (saveClicks === 0) return;
+    // both the desktop and mobile boxes exist, so skip the hidden one
+    const firstError = Array.from(
+      document.querySelectorAll<HTMLElement>('[aria-invalid="true"]'),
+    ).find((box) => box.offsetParent !== null);
+    firstError?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [saveClicks]);
+
+  // change the name, and clear its error as soon as something is typed
+  const changeName = (value: string) => {
+    setName(value);
+    if (value.trim() !== "") {
+      setErrors((current) => ({ ...current, name: undefined }));
+    }
+  };
 
   // change one of the three prices
   const changePrice = (key: keyof Prices, value: string) => {
     setPrices((current) => ({ ...current, [key]: value }));
+    // clear the retail error as soon as a price above 0 is typed
+    if (key === "retail" && Number(value.replace(/,/g, "")) > 0) {
+      setErrors((current) => ({ ...current, retail: undefined }));
+    }
   };
 
   // add a price break to the list, with its own id
@@ -62,9 +93,32 @@ function EditProductForm({ product }: { product: Product }) {
     setPriceBreaks((current) => current.filter((item) => item.id !== id));
   };
 
-  // for now just log it, then go back to the product details
+  // check the name and the retail price, then go back to the product details
   const saveProduct = () => {
-    console.log("Saving changes:", { name, soldBy, category, prices, priceBreaks });
+    // note down what is wrong
+    const newErrors: Errors = {};
+    if (name.trim() === "") {
+      newErrors.name = "Enter the product name";
+    }
+    if (!(Number(prices.retail.replace(/,/g, "")) > 0)) {
+      newErrors.retail = "Enter a retail price above ₦0";
+    }
+    setErrors(newErrors);
+
+    // if anything is wrong, stop here, scroll to it and do not save
+    if (Object.keys(newErrors).length > 0) {
+      setSaveClicks((count) => count + 1);
+      return;
+    }
+
+    // for now just log it
+    console.log("Saving changes:", {
+      name,
+      soldBy,
+      category,
+      prices,
+      priceBreaks,
+    });
     // TODO: send to the backend
     navigate(`/products/${product.id}`);
   };
@@ -72,14 +126,18 @@ function EditProductForm({ product }: { product: Product }) {
   return (
     <div className="flex flex-col gap-[31px] px-1 pb-10 sm:px-0 lg:gap-[42px] lg:pb-0">
       {/* the back button goes to this product's details */}
-      <AddProductHeader title="Edit product" backTo={`/products/${product.id}`} />
+      <AddProductHeader
+        title="Edit product"
+        backTo={`/products/${product.id}`}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_364.26px] lg:gap-[16.23px]">
         {/* left column */}
         <div className="flex flex-col lg:gap-[16.23px]">
           <AddProductDetails
             name={name}
-            onNameChange={setName}
+            onNameChange={changeName}
+            nameError={errors.name}
             soldBy={soldBy}
             onSoldByChange={setSoldBy}
             category={category}
@@ -92,6 +150,7 @@ function EditProductForm({ product }: { product: Product }) {
             unit={soldBy}
             prices={prices}
             onPriceChange={changePrice}
+            retailError={errors.retail}
           />
           <AddProductPriceBreaks
             unit={soldBy}

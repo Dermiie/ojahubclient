@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import truckIcon from "../assets/icons/truck.svg";
 import addIcon from "../assets/icons/add.svg";
 import searchIcon from "../assets/icons/search-mobile.svg";
+import logoMobile from "../assets/icons/logo-mobile.svg";
 import { Button } from "@/components/ui/button";
 
 export default function ProductsHeader() {
@@ -34,23 +35,26 @@ export default function ProductsHeader() {
             Move stock
           </Button>
 
-          {/* Add stock opens the Add product page for now */}
+          {/* Add Product opens the Add product form, the width follows the text */}
           <Button
             onClick={() => navigate("/products/new")}
-            className="h-[46px] w-[132px] gap-1.5 rounded-full px-3 text-[16px] tracking-[-0.02em]"
+            className="h-[46px] gap-1.5 whitespace-nowrap rounded-full px-4 text-[16px] tracking-[-0.02em]"
           >
             <img src={addIcon} alt="" className="size-5" />
-            Add stock
+            Add Product
           </Button>
         </div>
       </div>
 
       {/* mobile view */}
-      <div className="flex items-center gap-3 pl-[58px] lg:hidden">
-        {/* the title */}
-        <h1 className="text-[30px] font-bold leading-[34px] text-text-primary">
-          Stock
-        </h1>
+      <div className="flex items-center gap-3 lg:hidden">
+        {/* the logo and the title */}
+        <div className="flex items-center gap-3">
+          <img src={logoMobile} alt="Ojahub" className="size-[46px]" />
+          <h1 className="text-[30px] font-bold leading-[34px] text-text-primary">
+            Stock
+          </h1>
+        </div>
 
         {/* the search and add buttons on the right */}
         <div className="ml-auto flex items-center gap-2">

@@ -1,41 +1,86 @@
 // The right side of the Add product page: the live preview, the "After you save" note and the save buttons.
+import { useEffect, useState } from "react";
 import boxIcon from "../assets/icons/box.svg";
 import ringsIcon from "../assets/icons/after-save-rings.svg";
 
-// the page tells us what to do when a save button is clicked
+// the page gives us what the user typed, and tells us what to do when a save button is clicked
 type Props = {
+  name: string;
+  photo: File | null;
+  retailPrice: string;
+  // bundle, yard or piece
+  unit: string;
   onSave: () => void;
   onSaveAndAddAnother: () => void;
 };
 
 export default function AddProductPreview({
+  name,
+  photo,
+  retailPrice,
+  unit,
   onSave,
   onSaveAndAddAnother,
 }: Props) {
+  // a temporary address so the browser can show the chosen photo
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!photo) {
+      setPhotoUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(photo);
+    setPhotoUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+
+  // the price as a number, 0 when empty
+  const price = Number(retailPrice.replace(/,/g, ""));
+  const hasPrice = price > 0;
+  const hasName = name.trim() !== "";
+
   return (
     // desktop view
     <div className="hidden flex-col gap-[25px] lg:flex">
-      {/* preview card, it will show what the user types in the form */}
+      {/* preview card, it shows what the user types in the form */}
       <div className="flex flex-col gap-[18px] overflow-hidden rounded-[24px] border border-border-default">
-        {/* photo area */}
+        {/* photo area, the box icon until a photo is picked */}
         <div className="flex h-[151px] items-center justify-center bg-background-card">
-          <img src={boxIcon} alt="" className="size-9" />
+          {photoUrl ? (
+            <img src={photoUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <img src={boxIcon} alt="" className="size-9" />
+          )}
         </div>
 
         {/* name bar, price and note */}
         <div className="flex flex-col gap-[10px] p-3">
-          <div className="h-[10px] w-[239px] rounded-[6px] bg-border-subtle" />
+          {/* the grey bar until a name is typed */}
+          {hasName ? (
+            <p className="break-words text-[14px] font-semibold leading-[1.3] tracking-[-0.02em] text-text-primary">
+              {name}
+            </p>
+          ) : (
+            <div className="h-[10px] w-[239px] rounded-[6px] bg-border-subtle" />
+          )}
           <div className="flex items-baseline justify-between">
             <div className="flex w-[151px] flex-col gap-1">
-              <span className="text-[30px] font-bold leading-[1.3] text-text-secondary">
-                ₦–
+              <span
+                className={`text-[30px] font-bold leading-[1.3] ${
+                  hasPrice ? "text-text-primary" : "text-text-secondary"
+                }`}
+              >
+                ₦{hasPrice ? price.toLocaleString("en-US") : "–"}
               </span>
-              <span className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-secondary">
-                Fill in the form to see it here
-              </span>
+              {/* the hint, only while the form is still empty */}
+              {!hasName && !hasPrice && (
+                <span className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-secondary">
+                  Fill in the form to see it here
+                </span>
+              )}
             </div>
             <span className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-secondary">
-              per bundle
+              per {unit}
             </span>
           </div>
         </div>

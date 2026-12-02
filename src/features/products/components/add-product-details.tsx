@@ -1,28 +1,39 @@
 // The Details part of the Add product form: photo, product name, sold by and category.
 import { useEffect, useRef, useState } from "react";
 import cameraIcon from "../assets/icons/camera.svg";
-import arrowDownIcon from "../assets/icons/arrow-down.svg";
 import plusSmallIcon from "../assets/icons/plus-small.svg";
+import SelectDropdown from "./select-dropdown";
+import type { DropdownOption } from "./select-dropdown";
 
 // the look of a small label above a field
 const labelStyle =
   "text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary";
 
-// the look of the two drop-down boxes
-const selectStyle =
-  "h-[42.2px] w-full appearance-none rounded-[12.98px] border-[0.81px] border-border-default bg-background-main pl-[12.98px] pr-[22.72px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary outline-none";
-
-// the same two looks for the mobile view
+// the same label for the mobile view
 const mobileLabelStyle =
   "text-[14px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary";
 
-const mobileSelectStyle =
-  "h-[52px] w-full appearance-none rounded-[16px] border border-border-default bg-background-main pl-4 pr-7 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary outline-none";
+// the red message under a box that has a problem
+const errorStyle =
+  "text-[12px] leading-[1.3] tracking-[-0.02em] text-[#B42318]";
+
+// the choices in the two drop-downs
+const SOLD_BY_OPTIONS: DropdownOption[] = [
+  { value: "bundle", label: "Bundle" },
+  { value: "yard", label: "Yard" },
+  { value: "piece", label: "Piece" },
+];
+
+const CATEGORY_OPTIONS: DropdownOption[] = [
+  { value: "wax-prints", label: "Wax prints" },
+];
 
 // the page gives us the values and a way to change each one
 type Props = {
   name: string;
   onNameChange: (value: string) => void;
+  // the message under the name box, empty when the name is fine
+  nameError?: string;
   soldBy: string;
   onSoldByChange: (value: string) => void;
   category: string;
@@ -36,6 +47,7 @@ type Props = {
 export default function AddProductDetails({
   name,
   onNameChange,
+  nameError,
   soldBy,
   onSoldByChange,
   category,
@@ -62,6 +74,9 @@ export default function AddProductDetails({
 
   // what the photo box shows: a newly picked photo, else the saved one, else nothing
   const shownPhoto = photoUrl ?? existingPhoto ?? null;
+
+  // the border of the name box is red when there is an error
+  const nameBorder = nameError ? "border-[#B42318]" : "border-border-default";
 
   return (
     <>
@@ -128,64 +143,49 @@ export default function AddProductDetails({
                 placeholder=" "
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                className="peer h-[42.2px] w-full rounded-[12.98px] border-[0.81px] border-border-default bg-background-main px-[12.98px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none"
+                aria-invalid={!!nameError}
+                className={`peer h-[42.2px] w-full rounded-[12.98px] border-[0.81px] ${nameBorder} bg-background-main px-[12.98px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none`}
               />
               <span className="pointer-events-none absolute left-[13.79px] top-1/2 hidden -translate-y-1/2 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary peer-placeholder-shown:block">
                 <span className="text-text-primary">eg.</span> Super Wax Ankara
               </span>
             </div>
+            {/* the error message, only when there is one */}
+            {nameError && <span className={errorStyle}>{nameError}</span>}
           </label>
         </div>
 
-        {/* sold by and category */}
+        {/* sold by and category, these are divs not labels so a click on the list does not click twice */}
         <div className="grid grid-cols-2 gap-[11.36px]">
-          <label className="flex flex-col gap-[5.68px]">
+          <div className="flex flex-col gap-[5.68px]">
             <span className={labelStyle}>Sold by the</span>
-            <div className="relative">
-              <select
-                value={soldBy}
-                onChange={(e) => onSoldByChange(e.target.value)}
-                className={selectStyle}
-              >
-                <option value="bundle">Bundle</option>
-                <option value="yard">Yard</option>
-                <option value="piece">Piece</option>
-              </select>
-              <img
-                src={arrowDownIcon}
-                alt=""
-                className="pointer-events-none absolute right-[22.72px] top-1/2 size-[21px] -translate-y-1/2"
-              />
-            </div>
-          </label>
+            <SelectDropdown
+              size="desktop"
+              label="Sold by the"
+              value={soldBy}
+              onChange={onSoldByChange}
+              options={SOLD_BY_OPTIONS}
+            />
+          </div>
 
-          <label className="flex flex-col gap-[5.68px]">
+          <div className="flex flex-col gap-[5.68px]">
             <span className={labelStyle}>Category</span>
-            <div className="relative">
-              <select
-                value={category}
-                onChange={(e) => onCategoryChange(e.target.value)}
-                className={selectStyle}
-              >
-                <option value="" disabled>
-                  Choose a category
-                </option>
-                <option value="wax-prints">Wax prints</option>
-              </select>
-              <img
-                src={arrowDownIcon}
-                alt=""
-                className="pointer-events-none absolute right-[22.72px] top-1/2 size-[21px] -translate-y-1/2"
-              />
-            </div>
-          </label>
+            <SelectDropdown
+              size="desktop"
+              label="Category"
+              value={category}
+              onChange={onCategoryChange}
+              options={CATEGORY_OPTIONS}
+              placeholder="Choose a category"
+            />
+          </div>
         </div>
       </div>
 
       {/* mobile view */}
       <div className="flex flex-col gap-[14px] pb-[21px] lg:hidden">
-        {/* photo box and product name */}
-        <div className="flex items-center gap-3">
+        {/* photo box and product name, items-start so the photo stays put when an error shows */}
+        <div className="flex items-start gap-3">
           {/* the photo box with the green plus badge on its corner */}
           <div className="relative h-[76px] w-[91px] shrink-0">
             {shownPhoto ? (
@@ -229,43 +229,42 @@ export default function AddProductDetails({
                 placeholder=" "
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                className="peer h-[52px] w-full rounded-[16px] border border-border-default bg-background-main px-[14px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none"
+                aria-invalid={!!nameError}
+                className={`peer h-[52px] w-full rounded-[16px] border ${nameBorder} bg-background-main px-[14px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none`}
               />
               <span className="pointer-events-none absolute left-[15px] top-1/2 hidden -translate-y-1/2 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary peer-placeholder-shown:block">
                 <span className="text-text-primary">eg.</span> Super Wax Ankara
               </span>
             </div>
+            {/* the error message, only when there is one */}
+            {nameError && <span className={errorStyle}>{nameError}</span>}
           </label>
         </div>
 
         {/* sold by and category, no arrow icons on mobile */}
         <div className="grid grid-cols-2 gap-[10px]">
-          <label className="flex flex-col gap-[7px]">
+          <div className="flex flex-col gap-[7px]">
             <span className={mobileLabelStyle}>Sold by the</span>
-            <select
+            <SelectDropdown
+              size="mobile"
+              label="Sold by the"
               value={soldBy}
-              onChange={(e) => onSoldByChange(e.target.value)}
-              className={mobileSelectStyle}
-            >
-              <option value="bundle">Bundle</option>
-              <option value="yard">Yard</option>
-              <option value="piece">Piece</option>
-            </select>
-          </label>
+              onChange={onSoldByChange}
+              options={SOLD_BY_OPTIONS}
+            />
+          </div>
 
-          <label className="flex flex-col gap-[7px]">
+          <div className="flex flex-col gap-[7px]">
             <span className={mobileLabelStyle}>Category</span>
-            <select
+            <SelectDropdown
+              size="mobile"
+              label="Category"
               value={category}
-              onChange={(e) => onCategoryChange(e.target.value)}
-              className={mobileSelectStyle}
-            >
-              <option value="" disabled>
-                Choose a category
-              </option>
-              <option value="wax-prints">Wax prints</option>
-            </select>
-          </label>
+              onChange={onCategoryChange}
+              options={CATEGORY_OPTIONS}
+              placeholder="Choose a category"
+            />
+          </div>
         </div>
       </div>
     </>

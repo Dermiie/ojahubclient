@@ -19,6 +19,9 @@ export default function ProductDetailsHeader({
   // both Edit buttons go to this product's edit page
   const goToEdit = () => navigate(`/products/${product.id}/edit`);
 
+  // Add stock goes to the stock page with this product picked
+  const goToStock = () => navigate(`/products/stock?product=${product.id}`);
+
   return (
     <>
       {/* desktop view */}
@@ -53,7 +56,10 @@ export default function ProductDetailsHeader({
             Edit
           </Button>
 
-          <Button className="h-[46px] w-[125px] gap-1.5 rounded-[30px] px-3 py-2.5 text-[16px] font-medium leading-[1.3] tracking-[-0.02em]">
+          <Button
+            onClick={goToStock}
+            className="h-[46px] w-[125px] gap-1.5 rounded-[30px] px-3 py-2.5 text-[16px] font-medium leading-[1.3] tracking-[-0.02em]"
+          >
             <img src={addIcon} alt="" className="size-5" />
             Add stock
           </Button>
