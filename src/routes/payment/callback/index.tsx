@@ -6,6 +6,7 @@ import {
   useVerifyPayment,
   type VerifyPaymentResult,
 } from '@/api/subscription/subscriptionApi';
+import { formatDate } from '@/lib/dateAndTime';
 import { formatNaira } from '@/lib/money';
 import { cn } from 'cn';
 import { ArrowRight, Check, X } from 'lucide-react';
@@ -17,19 +18,6 @@ type ResultVariant = 'success' | 'failed';
 interface Detail {
   label: string;
   value: string;
-}
-
-// "27 Oct 2027"
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-});
-
-function formatDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  if (Number.isNaN(date.getTime())) return '-';
-  return dateFormat.format(date);
 }
 
 // ---------- Page ----------
