@@ -166,12 +166,16 @@ export default function PriceProfileTable() {
                 </span>
               )}
 
-              {/* the price, a box when this row is being edited */}
+              {/* the price, a box when this row is being edited, shown with commas like 8,000 */}
               {isEditing ? (
                 <div className="flex items-center justify-end gap-1 px-[9.738px] text-[12px] font-medium leading-[1.3] text-text-primary">
                   ₦
                   <input
-                    value={draft.price}
+                    value={
+                      draft.price
+                        ? Number(draft.price).toLocaleString("en-US")
+                        : ""
+                    }
                     onChange={(e) =>
                       setDraft({ ...draft, price: onlyDigits(e.target.value) })
                     }
@@ -212,6 +216,7 @@ export default function PriceProfileTable() {
           >
             Cancel
           </button>
+          {/* grey until both boxes are filled in */}
           <button
             type="button"
             onClick={save}

@@ -186,7 +186,7 @@ export default function PriceProfileCards() {
                   </label>
                 </div>
 
-                {/* cancel and save */}
+                {/* cancel and save, save is grey until both boxes are filled in */}
                 <div className="flex gap-3">
                   <button
                     type="button"
@@ -213,7 +213,7 @@ export default function PriceProfileCards() {
       {/* add a profile button, does nothing yet */}
       <button
         type="button"
-        className="flex h-[48px] w-full items-center justify-center gap-2 rounded-[40px] border border-dashed border-[#848E89] bg-white text-[16px] font-medium leading-none text-[#1F2A24]"
+        className="flex h-[54px] w-full items-center justify-center gap-2 rounded-[40px] border border-dashed border-[#848E89] bg-white text-[16px] font-medium leading-none text-[#1F2A24]"
       >
         <svg
           width="16"
