@@ -179,6 +179,10 @@ export default function AddProductPage() {
 
         {/* right column */}
         <AddProductPreview
+          name={name}
+          photo={photo}
+          retailPrice={prices.retail}
+          unit={soldBy}
           onSave={saveProduct}
           onSaveAndAddAnother={saveAndAddAnother}
         />
