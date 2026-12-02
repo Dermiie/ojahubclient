@@ -16,10 +16,12 @@ const HINTS: Record<StockMode, string> = {
 
 export default function StockNote({ mode, value, onChange }: Props) {
   return (
-    <label className="hidden flex-col gap-2 lg:flex">
-      {/* the label */}
-      <span className="text-[14px] tracking-[-0.02em]">
-        <span className="font-semibold text-[#1F2A24]">Note </span>
+    <label className="flex flex-col gap-2">
+      {/* the label, "Note" is medium on mobile and semibold on desktop */}
+      <span className="text-[14px] leading-[normal] tracking-[-0.02em] lg:leading-normal">
+        <span className="font-medium text-[#1F2A24] lg:font-semibold">
+          Note{" "}
+        </span>
         <span className="text-[#727E79]">(optional)</span>
       </span>
 
@@ -28,7 +30,7 @@ export default function StockNote({ mode, value, onChange }: Props) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={HINTS[mode]}
-        className="h-[89.6px] w-full resize-none rounded-[22.723px] border-[0.812px] border-[#848E89] px-[19.477px] pb-[58px] pt-3 text-[14px] font-medium leading-[18px] tracking-[-0.02em] text-[#1F2A24] outline-none placeholder:text-[#727E79]"
+        className="h-[74.4px] w-full resize-none rounded-[18px] border-[0.812px] border-[#848E89] px-5 pb-10 pt-3 text-[16px] font-normal leading-[normal] text-[#1F2A24] outline-none placeholder:text-[#727E79] lg:h-[89.6px] lg:rounded-[22.723px] lg:px-[19.477px] lg:pb-[58px] lg:text-[14px] lg:font-medium lg:leading-[18px] lg:tracking-[-0.02em]"
       />
     </label>
   );

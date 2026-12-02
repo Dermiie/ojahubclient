@@ -10,6 +10,7 @@ import StockReasonChips, {
 } from "./components/stock-reason-chips";
 import StockNote from "./components/stock-note";
 import StockSummaryCard from "./components/stock-summary-card";
+import StockBottomBar from "./components/stock-bottom-bar";
 import { LOCATIONS, SAMPLE_PRODUCTS } from "./data/sample-data";
 
 export default function AddAdjustStockPage() {
@@ -67,6 +68,9 @@ export default function AddAdjustStockPage() {
         ? count
         : Math.max(0, currentStock - count);
 
+  // the money lost on the Damaged tab
+  const loss = count * product.retailPrice;
+
   // the pill under the numbers, left empty when the design has nothing for that case
   let pillTone: "good" | "warn" | "loss" | undefined;
   let pillText: string | undefined;
@@ -80,7 +84,7 @@ export default function AddAdjustStockPage() {
     }`;
   } else if (mode === "damaged" && count > 0) {
     pillTone = "loss";
-    pillText = `₦${(count * product.retailPrice).toLocaleString("en-NG")} written off as a loss`;
+    pillText = `₦${loss.toLocaleString("en-NG")} written off as a loss`;
   }
 
   // the text inside the white button
@@ -92,7 +96,7 @@ export default function AddAdjustStockPage() {
         : `Remove ${count} ${unitText(count)}`;
 
   return (
-    <div className="flex flex-col gap-[31px] px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
+    <div className="flex flex-col gap-5 px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
       {/* the back button goes to where the user came from */}
       <AddProductHeader
         label="Stock"
@@ -115,6 +119,8 @@ export default function AddAdjustStockPage() {
             count={count}
             onCountChange={changeCount}
             currentStock={currentStock}
+            after={after}
+            loss={loss}
             unit={product.unit}
             locationName={location?.name ?? ""}
           />
@@ -138,6 +144,9 @@ export default function AddAdjustStockPage() {
           />
         </div>
       </div>
+
+      {/* the bottom button on mobile */}
+      <StockBottomBar mode={mode} label={buttonLabel} />
     </div>
   );
 }

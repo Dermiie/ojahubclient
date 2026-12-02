@@ -1,6 +1,6 @@
 // The Product and Location boxes at the top of the Add or adjust stock page
 import arrowDownIcon from "../assets/icons/arrow-down.svg";
-import shopIcon from "../assets/icons/shop.svg";
+import locationIcon from "../assets/icons/location-shop.svg";
 import { LOCATIONS, SAMPLE_PRODUCTS } from "../data/sample-data";
 
 type Props = {
@@ -10,16 +10,17 @@ type Props = {
   onLocationChange: (id: string) => void;
 };
 
-// the look every box shares
+// the look every box shares, full width on mobile and 350 on desktop
 const boxStyle =
-  "relative flex w-[350px] items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4";
+  "relative flex w-full items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4 lg:w-[350px]";
 
 // the small grey label above the value
-const labelStyle = "text-[14px] tracking-[-0.02em] text-[#727E79]";
+const labelStyle =
+  "text-[14px] leading-[1.3] tracking-[-0.02em] text-[#727E79]";
 
-// the bold value under the label
+// the value under the label, medium on mobile and semibold on desktop
 const valueStyle =
-  "text-[16px] font-semibold tracking-[-0.02em] text-[#1F2A24]";
+  "text-[16px] font-medium leading-[1.3] tracking-normal text-[#1F2A24] lg:font-semibold lg:tracking-[-0.02em]";
 
 export default function StockSelects({
   productId,
@@ -32,7 +33,8 @@ export default function StockSelects({
   const location = LOCATIONS.find((item) => item.id === locationId);
 
   return (
-    <div className="hidden h-[75px] w-full items-center justify-between lg:flex">
+    // one under the other on mobile, side by side on desktop
+    <div className="flex w-full flex-col gap-5 lg:h-[75px] lg:flex-row lg:items-center lg:justify-between lg:gap-0">
       {/* product box */}
       <label className={boxStyle}>
         <img
@@ -65,7 +67,7 @@ export default function StockSelects({
       {/* location box */}
       <label className={boxStyle}>
         <div className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-[#E7F3EC] p-[10px]">
-          <img src={shopIcon} alt="" className="size-5" />
+          <img src={locationIcon} alt="" className="size-5" />
         </div>
         <div className="flex flex-1 items-center justify-between">
           <div className="flex flex-col gap-[2px]">

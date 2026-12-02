@@ -1,5 +1,5 @@
-// The three tabs at the top of the Add or adjust stock page
-// which kind of change the user is making
+// The three tabs on top of the stock page: New stock, Fix count and Damaged.
+// Desktop and mobile each have their own bar, only one shows at a time.
 export type StockMode = "new" | "fix" | "damaged";
 
 type Props = {
@@ -7,38 +7,57 @@ type Props = {
   onModeChange: (mode: StockMode) => void;
 };
 
-// the look every tab shares, the picked one is green
-const tabStyle =
-  "flex items-center justify-center rounded-[28px] py-5 text-[16px] font-semibold tracking-[-0.02em] whitespace-nowrap";
+const TABS: { id: StockMode; label: string }[] = [
+  { id: "new", label: "New stock" },
+  { id: "fix", label: "Fix count" },
+  { id: "damaged", label: "Damaged" },
+];
+
+// mobile tab widths from the design, they are different for each picked tab
+// (they are used as shares, so the bar still fits other phone widths)
+const MOBILE_WIDTHS: Record<StockMode, number[]> = {
+  new: [87, 176, 83],
+  fix: [120, 113, 113],
+  damaged: [87, 176, 83],
+};
 
 export default function StockTabs({ mode, onModeChange }: Props) {
-  // gives the colours for a tab: green when picked, grey when not
-  const colours = (tab: StockMode) =>
-    mode === tab ? "bg-[#2E8B57] text-white" : "text-[#727E79]";
-
   return (
-    <div className="hidden h-[76px] w-full items-center justify-between rounded-[34px] bg-[#EEF0EF] p-[6px] lg:flex">
-      <button
-        type="button"
-        onClick={() => onModeChange("new")}
-        className={`${tabStyle} shrink-0 px-[89px] ${colours("new")}`}
-      >
-        New stock
-      </button>
-      <button
-        type="button"
-        onClick={() => onModeChange("fix")}
-        className={`${tabStyle} shrink-0 px-[89px] ${colours("fix")}`}
-      >
-        Fix count
-      </button>
-      <button
-        type="button"
-        onClick={() => onModeChange("damaged")}
-        className={`${tabStyle} min-w-px flex-1 px-[85px] ${colours("damaged")}`}
-      >
-        Damaged
-      </button>
-    </div>
+    <>
+      {/* desktop bar */}
+      <div className="hidden h-[76px] w-full items-center justify-between rounded-[34px] bg-[#EEF0EF] p-[6px] lg:flex">
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onModeChange(tab.id)}
+            className={`flex items-center justify-center rounded-[28px] py-5 text-[16px] font-semibold tracking-[-0.02em] whitespace-nowrap ${
+              tab.id === "damaged"
+                ? "min-w-px flex-1 px-[85px]"
+                : "shrink-0 px-[89px]"
+            } ${mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* mobile bar */}
+      <div className="flex h-[46px] w-full items-center gap-[0.97px] rounded-[20px] bg-[#EEF0EF] px-[5px] lg:hidden">
+        {TABS.map((tab, index) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onModeChange(tab.id)}
+            style={{ flex: `${MOBILE_WIDTHS[mode][index]} 1 0%` }}
+            className={`flex h-[38px] min-w-0 items-center justify-center rounded-[18px] text-[14px] font-medium leading-[18px] tracking-[-0.02em] whitespace-nowrap ${
+              mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
