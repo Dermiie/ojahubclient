@@ -19,10 +19,16 @@ const mobileLabelStyle =
 const mobileSelectStyle =
   "h-[52px] w-full appearance-none rounded-[16px] border border-border-default bg-background-main pl-4 pr-7 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary outline-none";
 
+// the red message under a box that has a problem
+const errorStyle =
+  "text-[12px] leading-[1.3] tracking-[-0.02em] text-[#B42318]";
+
 // the page gives us the values and a way to change each one
 type Props = {
   name: string;
   onNameChange: (value: string) => void;
+  // the message under the name box, empty when the name is fine
+  nameError?: string;
   soldBy: string;
   onSoldByChange: (value: string) => void;
   category: string;
@@ -36,6 +42,7 @@ type Props = {
 export default function AddProductDetails({
   name,
   onNameChange,
+  nameError,
   soldBy,
   onSoldByChange,
   category,
@@ -62,6 +69,9 @@ export default function AddProductDetails({
 
   // what the photo box shows: a newly picked photo, else the saved one, else nothing
   const shownPhoto = photoUrl ?? existingPhoto ?? null;
+
+  // the border of the name box is red when there is an error
+  const nameBorder = nameError ? "border-[#B42318]" : "border-border-default";
 
   return (
     <>
@@ -128,12 +138,15 @@ export default function AddProductDetails({
                 placeholder=" "
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                className="peer h-[42.2px] w-full rounded-[12.98px] border-[0.81px] border-border-default bg-background-main px-[12.98px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none"
+                aria-invalid={!!nameError}
+                className={`peer h-[42.2px] w-full rounded-[12.98px] border-[0.81px] ${nameBorder} bg-background-main px-[12.98px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none`}
               />
               <span className="pointer-events-none absolute left-[13.79px] top-1/2 hidden -translate-y-1/2 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary peer-placeholder-shown:block">
                 <span className="text-text-primary">eg.</span> Super Wax Ankara
               </span>
             </div>
+            {/* the error message, only when there is one */}
+            {nameError && <span className={errorStyle}>{nameError}</span>}
           </label>
         </div>
 
@@ -184,8 +197,8 @@ export default function AddProductDetails({
 
       {/* mobile view */}
       <div className="flex flex-col gap-[14px] pb-[21px] lg:hidden">
-        {/* photo box and product name */}
-        <div className="flex items-center gap-3">
+        {/* photo box and product name, items-start so the photo stays put when an error shows */}
+        <div className="flex items-start gap-3">
           {/* the photo box with the green plus badge on its corner */}
           <div className="relative h-[76px] w-[91px] shrink-0">
             {shownPhoto ? (
@@ -229,12 +242,15 @@ export default function AddProductDetails({
                 placeholder=" "
                 value={name}
                 onChange={(e) => onNameChange(e.target.value)}
-                className="peer h-[52px] w-full rounded-[16px] border border-border-default bg-background-main px-[14px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none"
+                aria-invalid={!!nameError}
+                className={`peer h-[52px] w-full rounded-[16px] border ${nameBorder} bg-background-main px-[14px] text-[14px] leading-[1.3] tracking-[-0.02em] text-text-primary outline-none`}
               />
               <span className="pointer-events-none absolute left-[15px] top-1/2 hidden -translate-y-1/2 text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary peer-placeholder-shown:block">
                 <span className="text-text-primary">eg.</span> Super Wax Ankara
               </span>
             </div>
+            {/* the error message, only when there is one */}
+            {nameError && <span className={errorStyle}>{nameError}</span>}
           </label>
         </div>
 

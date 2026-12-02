@@ -11,9 +11,10 @@ export default function ProductBottomBar() {
   return (
     // fixed to the bottom, hidden on desktop. md:left-[18%] keeps it off the sidebar
     <div className="fixed bottom-0 left-0 right-0 z-30 flex justify-center gap-[10px] border-t border-border-subtle bg-background-main px-[13px] pb-[26px] pt-[14px] md:left-[18%] lg:hidden">
-      {/* edit button */}
+      {/* edit button, opens the edit page for this product */}
       <button
         type="button"
+        onClick={() => navigate(`/products/${productId}/edit`)}
         className="flex h-[48px] max-w-[177px] flex-1 items-center justify-center gap-3 rounded-[60px] border border-border-default bg-background-main text-[14px] font-semibold leading-[1.3] text-text-primary"
       >
         <img src={editIcon} alt="" className="size-5" />
