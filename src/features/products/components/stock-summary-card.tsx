@@ -16,6 +16,10 @@ type Props = {
   pillText?: string;
   // the text inside the white button
   buttonLabel: string;
+  // the page tells us what to do when the button is clicked
+  onSave: () => void;
+  // grey and not clickable when there is nothing to save
+  disabled: boolean;
 };
 
 // colours of the pill for each tone
@@ -33,6 +37,8 @@ export default function StockSummaryCard({
   pillTone,
   pillText,
   buttonLabel,
+  onSave,
+  disabled,
 }: Props) {
   return (
     <aside className="relative hidden w-[364.257px] flex-col gap-[12.984px] overflow-hidden rounded-[22.723px] bg-[#12432A] p-[21.1px] lg:flex">
@@ -80,10 +86,12 @@ export default function StockSummaryCard({
         the time
       </p>
 
-      {/* the white button, red text on the Damaged tab */}
+      {/* the white button, red text on the Damaged tab, greyed out when there is nothing to save */}
       <button
         type="button"
-        className={`relative flex w-full items-center justify-center gap-1.5 rounded-[16px] bg-white px-[25px] py-4 text-[16px] tracking-[-0.02em] ${
+        onClick={onSave}
+        disabled={disabled}
+        className={`relative flex w-full items-center justify-center gap-1.5 rounded-[16px] bg-white px-[25px] py-4 text-[16px] tracking-[-0.02em] disabled:opacity-50 ${
           mode === "damaged"
             ? "font-semibold text-[#B42318]"
             : "font-medium text-[#1C5E3A]"

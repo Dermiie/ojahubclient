@@ -13,6 +13,9 @@ const TABS: { id: StockMode; label: string }[] = [
   { id: "damaged", label: "Damaged" },
 ];
 
+// desktop tab widths at the design size, used as shares so the bar also fits smaller windows
+const DESKTOP_WIDTHS = [255, 246, 222];
+
 // mobile tab widths from the design, they are different for each picked tab
 // (they are used as shares, so the bar still fits other phone widths)
 const MOBILE_WIDTHS: Record<StockMode, number[]> = {
@@ -25,17 +28,16 @@ export default function StockTabs({ mode, onModeChange }: Props) {
   return (
     <>
       {/* desktop bar */}
-      <div className="hidden h-[76px] w-full items-center justify-between rounded-[34px] bg-[#EEF0EF] p-[6px] lg:flex">
-        {TABS.map((tab) => (
+      <div className="hidden h-[76px] w-full items-center rounded-[34px] bg-[#EEF0EF] p-[6px] lg:flex">
+        {TABS.map((tab, index) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => onModeChange(tab.id)}
-            className={`flex items-center justify-center rounded-[28px] py-5 text-[16px] font-semibold tracking-[-0.02em] whitespace-nowrap ${
-              tab.id === "damaged"
-                ? "min-w-px flex-1 px-[85px]"
-                : "shrink-0 px-[89px]"
-            } ${mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"}`}
+            style={{ flex: `${DESKTOP_WIDTHS[index]} 1 0%` }}
+            className={`flex min-w-0 items-center justify-center rounded-[28px] py-5 text-[16px] font-semibold tracking-[-0.02em] whitespace-nowrap ${
+              mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"
+            }`}
           >
             {tab.label}
           </button>

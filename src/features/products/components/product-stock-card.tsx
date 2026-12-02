@@ -1,4 +1,5 @@
 // The Stock by location card on the Product details page: the total and a row for each location.
+import { useNavigate } from "react-router";
 import stallIcon from "../assets/icons/stall.svg";
 import warehouseIcon from "../assets/icons/warehouse.svg";
 import stallMobileIcon from "../assets/icons/stall-mobile.svg";
@@ -9,6 +10,10 @@ import { LOCATIONS } from "../data/sample-data";
 import type { Product } from "../types";
 
 export default function ProductStockCard({ product }: { product: Product }) {
+  const navigate = useNavigate();
+  // the move stock buttons open the Transfers page
+  const goToTransfers = () => navigate("/transfers");
+
   // the total stock across all locations
   const total = Object.values(product.stock).reduce((a, b) => a + b, 0);
   // only the locations that have stock
@@ -32,6 +37,7 @@ export default function ProductStockCard({ product }: { product: Product }) {
           </div>
           <Button
             variant="outline"
+            onClick={goToTransfers}
             className="h-[40px] gap-1.5 rounded-[30px] border-border-default bg-background-main px-3 py-2.5 text-[16px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary"
           >
             <img src={truckIcon} alt="" className="size-5" />
@@ -106,6 +112,7 @@ export default function ProductStockCard({ product }: { product: Product }) {
           </span>
           <button
             type="button"
+            onClick={goToTransfers}
             className="py-[10px] text-[14px] font-medium leading-[1.3] tracking-[-0.02em] text-[#257349]"
           >
             Move stock

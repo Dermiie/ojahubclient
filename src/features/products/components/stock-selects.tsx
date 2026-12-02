@@ -10,9 +10,9 @@ type Props = {
   onLocationChange: (id: string) => void;
 };
 
-// the look every box shares, full width on mobile and 350 on desktop
+// the look every box shares, full width on mobile and half the row on desktop (350 at the Figma width)
 const boxStyle =
-  "relative flex w-full items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4 lg:w-[350px]";
+  "relative flex w-full items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4 lg:min-w-0 lg:flex-1";
 
 // the small grey label above the value
 const labelStyle =
@@ -20,7 +20,7 @@ const labelStyle =
 
 // the value under the label, medium on mobile and semibold on desktop
 const valueStyle =
-  "text-[16px] font-medium leading-[1.3] tracking-normal text-[#1F2A24] lg:font-semibold lg:tracking-[-0.02em]";
+  "truncate text-[16px] font-medium leading-[1.3] tracking-normal text-[#1F2A24] lg:font-semibold lg:tracking-[-0.02em]";
 
 export default function StockSelects({
   productId,
@@ -33,8 +33,8 @@ export default function StockSelects({
   const location = LOCATIONS.find((item) => item.id === locationId);
 
   return (
-    // one under the other on mobile, side by side on desktop
-    <div className="flex w-full flex-col gap-5 lg:h-[75px] lg:flex-row lg:items-center lg:justify-between lg:gap-0">
+    // one under the other on mobile, side by side on desktop with 34.51px between them
+    <div className="flex w-full flex-col gap-5 lg:h-[75px] lg:flex-row lg:items-center lg:gap-[34.51px]">
       {/* product box */}
       <label className={boxStyle}>
         <img
@@ -42,12 +42,12 @@ export default function StockSelects({
           alt=""
           className="size-10 shrink-0 rounded-[13px] bg-[#2E8B57] object-cover"
         />
-        <div className="flex flex-1 items-center justify-between">
-          <div className="flex flex-col gap-[2px]">
+        <div className="flex min-w-0 flex-1 items-center justify-between">
+          <div className="flex min-w-0 flex-col gap-[2px]">
             <span className={labelStyle}>Product</span>
             <span className={valueStyle}>{product?.name}</span>
           </div>
-          <img src={arrowDownIcon} alt="" className="size-[18px]" />
+          <img src={arrowDownIcon} alt="" className="size-[18px] shrink-0" />
         </div>
         {/* the real list sits on top of the box, you can't see it */}
         <select
@@ -69,12 +69,12 @@ export default function StockSelects({
         <div className="flex size-10 shrink-0 items-center justify-center rounded-[13px] bg-[#E7F3EC] p-[10px]">
           <img src={locationIcon} alt="" className="size-5" />
         </div>
-        <div className="flex flex-1 items-center justify-between">
-          <div className="flex flex-col gap-[2px]">
+        <div className="flex min-w-0 flex-1 items-center justify-between">
+          <div className="flex min-w-0 flex-col gap-[2px]">
             <span className={labelStyle}>Location</span>
             <span className={valueStyle}>{location?.name}</span>
           </div>
-          <img src={arrowDownIcon} alt="" className="size-[18px]" />
+          <img src={arrowDownIcon} alt="" className="size-[18px] shrink-0" />
         </div>
         <select
           value={locationId}

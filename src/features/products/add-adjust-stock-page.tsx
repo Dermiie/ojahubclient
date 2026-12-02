@@ -1,6 +1,6 @@
 // The Add or adjust stock page: pick a tab, then change the stock of one product
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import AddProductHeader from "./components/add-product-header";
 import StockTabs, { type StockMode } from "./components/stock-tabs";
 import StockSelects from "./components/stock-selects";
@@ -14,6 +14,7 @@ import StockBottomBar from "./components/stock-bottom-bar";
 import { LOCATIONS, SAMPLE_PRODUCTS } from "./data/sample-data";
 
 export default function AddAdjustStockPage() {
+  const navigate = useNavigate();
   // which tab is picked: new stock, fix count or damaged
   const [mode, setMode] = useState<StockMode>("new");
   // the product can come from the address, e.g. /products/stock?product=super-wax-ankara
@@ -95,6 +96,29 @@ export default function AddAdjustStockPage() {
         ? `Save count: ${count} ${unitText(count)}`
         : `Remove ${count} ${unitText(count)}`;
 
+  // nothing to save when the count is 0, or when a fixed count matches what is there now
+  const nothingToSave = mode === "fix" ? count === currentStock : count === 0;
+
+  // save the change, then go back to the product page
+  const saveStock = () => {
+    if (nothingToSave) return;
+
+    console.log("Saving stock change:", {
+      productId,
+      locationId,
+      mode,
+      count,
+      before: currentStock,
+      after,
+      // the reason only matters on the Damaged tab
+      reason: mode === "damaged" ? reason : undefined,
+      note,
+    });
+    // TODO: send to the backend
+
+    navigate(`/products/${productId}`);
+  };
+
   return (
     <div className="flex flex-col gap-5 px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
       {/* the back button goes to where the user came from */}
@@ -106,7 +130,8 @@ export default function AddAdjustStockPage() {
 
       {/* left column and the dark card side by side on desktop */}
       <div className="flex flex-col lg:flex-row lg:items-start lg:gap-3">
-        <div className="flex flex-col gap-5 lg:w-[734.51px]">
+        {/* the left column stretches to fill the space, so the card never gets pushed off the screen */}
+        <div className="flex flex-col gap-5 lg:min-w-0 lg:flex-1">
           <StockTabs mode={mode} onModeChange={changeMode} />
           <StockSelects
             productId={productId}
@@ -131,8 +156,8 @@ export default function AddAdjustStockPage() {
           <StockNote mode={mode} value={note} onChange={setNote} />
         </div>
 
-        {/* the card starts 54px below the top of the tabs */}
-        <div className="lg:mt-[54px]">
+        {/* the card starts 54px below the top of the tabs, and keeps its own size */}
+        <div className="lg:mt-[54px] lg:shrink-0">
           <StockSummaryCard
             mode={mode}
             before={currentStock}
@@ -141,12 +166,19 @@ export default function AddAdjustStockPage() {
             pillTone={pillTone}
             pillText={pillText}
             buttonLabel={buttonLabel}
+            onSave={saveStock}
+            disabled={nothingToSave}
           />
         </div>
       </div>
 
       {/* the bottom button on mobile */}
-      <StockBottomBar mode={mode} label={buttonLabel} />
+      <StockBottomBar
+        mode={mode}
+        label={buttonLabel}
+        onSave={saveStock}
+        disabled={nothingToSave}
+      />
     </div>
   );
 }
