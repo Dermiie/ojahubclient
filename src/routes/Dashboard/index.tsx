@@ -1,7 +1,3 @@
-const DashboardOverview = () => {
-  return (
-    <div className="flex justify-center items-center w-full h-full">Dashboard Overviews</div>
-  )
-}
+import Dashboard from '@/features/dashboard';
 
-export default DashboardOverview
+export default Dashboard;

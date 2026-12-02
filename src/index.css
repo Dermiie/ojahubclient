@@ -27,7 +27,7 @@
 
   /* ---- Secondary (Figma: secondary/*) ----  bg-secondary-base */
   --color-secondary-base: #c4935f;
-
+  --color-secondary-active: #8a5a33;
   /* ---- Semantic (Figma: semantic/success/*) ----  bg-success-base · bg-success-light */
   --color-success-base: #22a55b;
   --color-success-light: #e8f6ec;
