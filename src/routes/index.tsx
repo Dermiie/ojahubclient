@@ -329,6 +329,15 @@ const routes: RouteObject[] = [
                   return { Component };
                 },
               },
+              {
+                path: 'support/:slug',
+                lazy: async () => {
+                  const { default: Component } = await import(
+                    './Dashboard/support/helpLayout'
+                  );
+                  return { Component };
+                },
+              },
             ],
           },
         ],
