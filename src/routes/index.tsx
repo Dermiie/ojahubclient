@@ -1,10 +1,10 @@
-import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
+import { createBrowserRouter, redirect, type RouteObject } from "react-router";
 
-import Root from './root/layout';
-import AuthLayout from '@/routes/auth/layout';
-import ErrorBoundary from '@/components/provider/error-boundary';
-import Suspense from '@/components/ui/suspense';
-import Onboarding from './onboarding/layout';
+import Root from "./root/layout";
+import AuthLayout from "@/routes/auth/layout";
+import ErrorBoundary from "@/components/provider/error-boundary";
+import Suspense from "@/components/ui/suspense";
+import Onboarding from "./onboarding/layout";
 
 import {
   guestLoader,
@@ -13,76 +13,76 @@ import {
   requireBusinessLoader,
   stepFourLoader,
   stepThreeLoader,
-} from './guards';
+} from "./guards";
 
-import DashboardOverview from './Dashboard';
-import DashboardLayout from './Dashboard/layout';
+import DashboardOverview from "./Dashboard";
+import DashboardLayout from "./Dashboard/layout";
 
 const routes: RouteObject[] = [
   {
-    path: '/',
+    path: "/",
     Component: Root,
     ErrorBoundary,
     hydrateFallbackElement: <Suspense />,
     handle: {
       seo: {
-        title: 'Oja Hub',
-        description: 'Trade and connect with your customers.',
+        title: "Oja Hub",
+        description: "Trade and connect with your customers.",
       },
     },
     children: [
       // AUTHENTICATION
       {
-        path: 'auth',
+        path: "auth",
         Component: AuthLayout,
         loader: guestLoader,
         children: [
           {
-            path: 'login',
+            path: "login",
             handle: {
               seo: {
-                title: 'Oja Hub',
-                description: 'Login to your account',
+                title: "Oja Hub",
+                description: "Login to your account",
               },
             },
             lazy: async () => {
-              const { default: Component } = await import('./auth/login');
+              const { default: Component } = await import("./auth/login");
               return { Component };
             },
           },
           {
-            path: 'register',
+            path: "register",
             handle: {
               seo: {
-                title: 'Oja Hub',
-                description: 'create an account',
+                title: "Oja Hub",
+                description: "create an account",
               },
             },
             lazy: async () => {
-              const { default: Component } = await import('./auth/register');
+              const { default: Component } = await import("./auth/register");
               return { Component };
             },
           },
           {
-            path: 'forgot-password',
+            path: "forgot-password",
             lazy: async () => {
               const { default: Component } =
-                await import('./auth/forgot-password');
+                await import("./auth/forgot-password");
               return { Component };
             },
           },
           {
-            path: 'verify',
+            path: "verify",
             lazy: async () => {
-              const { default: Component } = await import('./auth/verify');
+              const { default: Component } = await import("./auth/verify");
               return { Component };
             },
           },
           {
-            path: 'set-new-password',
+            path: "set-new-password",
             lazy: async () => {
               const { default: Component } =
-                await import('./auth/set-new-password');
+                await import("./auth/set-new-password");
               return { Component };
             },
           },
@@ -91,46 +91,46 @@ const routes: RouteObject[] = [
 
       // ONBOARDING
       {
-        path: 'onboarding',
+        path: "onboarding",
         Component: Onboarding,
         loader: onboardingLoader,
         children: [
           {
             index: true,
-            loader: () => redirect('step-one'),
+            loader: () => redirect("step-one"),
           },
           {
-            path: 'step-one',
+            path: "step-one",
             lazy: async () => {
               const { default: Component } =
-                await import('./onboarding/stepone');
+                await import("./onboarding/stepone");
               return { Component };
             },
           },
           {
-            path: 'step-two',
+            path: "step-two",
             loader: requireBusinessLoader,
             lazy: async () => {
               const { default: Component } =
-                await import('./onboarding/steptwo');
+                await import("./onboarding/steptwo");
               return { Component };
             },
           },
           {
-            path: 'step-three',
+            path: "step-three",
             loader: stepThreeLoader,
             lazy: async () => {
               const { default: Component } =
-                await import('./onboarding/stepthree');
+                await import("./onboarding/stepthree");
               return { Component };
             },
           },
           {
-            path: 'step-four',
+            path: "step-four",
             loader: stepFourLoader,
             lazy: async () => {
               const { default: Component } =
-                await import('./onboarding/stepfour');
+                await import("./onboarding/stepfour");
               return { Component };
             },
           },
@@ -178,51 +178,51 @@ const routes: RouteObject[] = [
                 Component: DashboardOverview,
               },
               {
-                path: 'dashboard',
-                loader: () => redirect('/'),
+                path: "dashboard",
+                loader: () => redirect("/"),
               },
 
               // INVOICES
               {
-                path: 'invoices',
+                path: "invoices",
                 children: [
                   {
                     index: true,
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/invoices/invoicepage');
+                        await import("../features/invoices/invoicepage");
                       return { Component };
                     },
                   },
                   {
-                    path: 'new',
+                    path: "new",
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/invoices/newinvoice');
+                        await import("../features/invoices/newinvoice");
                       return { Component };
                     },
                   },
                   {
-                    path: 'new/review',
+                    path: "new/review",
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/invoices/reviewinvoice');
+                        await import("../features/invoices/reviewinvoice");
                       return { Component };
                     },
                   },
                   {
-                    path: ':invoiceNo/ready',
+                    path: ":invoiceNo/ready",
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/invoices/invoiceready');
+                        await import("../features/invoices/invoiceready");
                       return { Component };
                     },
                   },
                   {
-                    path: ':invoiceNo',
+                    path: ":invoiceNo",
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/invoices/invoicedetail');
+                        await import("../features/invoices/invoicedetail");
                       return { Component };
                     },
                   },
@@ -231,20 +231,20 @@ const routes: RouteObject[] = [
 
               // CUSTOMERS
               {
-                path: 'customers',
+                path: "customers",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/customers');
+                    await import("./Dashboard/customers");
                   return { Component };
                 },
               },
 
               // PRODUCTS
               {
-                path: 'products',
+                path: "products",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/products');
+                    await import("./Dashboard/products");
                   return { Component };
                 },
               },
@@ -289,50 +289,81 @@ const routes: RouteObject[] = [
 
               // LOCATIONS
               {
-                path: 'locations',
+                path: "locations",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/locations');
+                    await import("./Dashboard/locations");
                   return { Component };
                 },
               },
 
               // TRANSFERS
               {
-                path: 'transfers',
-                lazy: async () => {
-                  const { default: Component } =
-                    await import('./Dashboard/transfers');
-                  return { Component };
-                },
+                path: "transfers",
+                children: [
+                  {
+                    index: true,
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import("./Dashboard/transfers");
+                      return { Component };
+                    },
+                  },
+                  {
+                    path: ":transferId",
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import("./Dashboard/transfers/Details");
+                      return { Component };
+                    },
+                  },
+
+                  {
+                    path: ":transferId/edit",
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import("./Dashboard/transfers/new");
+                      return { Component };
+                    },
+                  },
+
+                  {
+                    path: "new",
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import("./Dashboard/transfers/new");
+                      return { Component };
+                    },
+                  },
+                ],
               },
 
               // PAYMENTS
               {
-                path: 'payments',
+                path: "payments",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/payments');
+                    await import("./Dashboard/payments");
                   return { Component };
                 },
               },
 
               // SETTINGS
               {
-                path: 'settings',
+                path: "settings",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/settings');
+                    await import("./Dashboard/settings");
                   return { Component };
                 },
               },
 
               // SUPPORT
               {
-                path: 'support',
+                path: "support",
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/support');
+                    await import("./Dashboard/support");
                   return { Component };
                 },
               },
