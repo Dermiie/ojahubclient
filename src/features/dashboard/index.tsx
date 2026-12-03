@@ -13,7 +13,9 @@ import EmptyStock from '@/components/dashboard/emptyStock';
 
 import MoneyOwed from '@/components/dashboard/moneyOwed';
 import EmptyInvoice from '@/components/dashboard/emptyInvoice';
-import { Plus, SearchIcon } from 'lucide-react';
+import { Bell, SearchIcon } from 'lucide-react';
+import { useSubscription } from '@/api/subscription/subscriptionApi';
+import TrialBanner from '@/components/dashboard/trialBanner';
 
 const SETUP_TASKS: SetupTask[] = [
   { label: 'Business details', done: true, href: '/onboarding/step-one' },
@@ -36,10 +38,12 @@ const SAMPLE_SALES: DailySales[] = [
 
 const Dashboard = () => {
   const { user } = useUser();
+
   const { greeting, firstName } = getGreeting(user?.name || '');
 
   return (
     <div className="space-y-6 md:space-y-2">
+      <TrialBanner />
       <header className="flex gap-2 items-center mb-4">
         <div className="h-10 w-10 md:hidden">
           <img
@@ -71,9 +75,9 @@ const Dashboard = () => {
             type="button"
             aria-label="Add stock"
             // onClick={() => navigate('/products/new')}
-            className="flex size-[46px] items-center justify-center rounded-full bg-primary-base"
+            className="flex size-[46px] items-center justify-center rounded-full"
           >
-            <Plus />
+            <Bell />
           </button>
         </div>
       </header>
