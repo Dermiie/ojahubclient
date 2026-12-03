@@ -7,6 +7,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant shorter (@media (max-height: 720px));
+@custom-variant shortest (@media (max-height: 560px));
+
 /* ==========================================================================
    1. OJAHUB DESIGN TOKENS (from Figma › Approved designs ✅)
    Every token here becomes a utility: --color-text-primary → text-text-primary,
@@ -31,6 +34,14 @@
   /* ---- Semantic (Figma: semantic/success/*) ----  bg-success-base · bg-success-light */
   --color-success-base: #22a55b;
   --color-success-light: #e8f6ec;
+
+  /* ---- Semantic warning (orange) ----  bg-warning-base · bg-warning-hover · bg-warning-light · bg-warning-subtle
+       Same roles as the primary scale. Values are Tailwind's orange for now;
+       replace with the Figma hex when the designers add it. */
+  --color-warning-base: #ea580c;
+  --color-warning-hover: #c2410c;
+  --color-warning-light: #fed7aa;
+  --color-warning-subtle: #fff7ed;
 
   /* ---- Text (Figma: text/*) ----
        text-text-primary · text-text-secondary · text-text-tertiary · text-text-disabled

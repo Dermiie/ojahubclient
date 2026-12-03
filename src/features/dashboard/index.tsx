@@ -1,15 +1,21 @@
 import { getGreeting } from '@/lib/dateAndTime';
 import { useUser } from '@/provider/user-context';
-import AddProduct from '@/assets/Images/AddProduct.png';
-import AddInvoice from '@/assets/Images/AddInvoice.png';
+import OjahubLogo from '@/assets/logo/ojahub-logo.png';
 
 import DashboardCard from '@/components/dashboard/dashboardCard';
 import SetupChecklist, {
   type SetupTask,
 } from '@/components/dashboard/setupChecklist';
-import { ArrowRight, ReceiptText } from 'lucide-react';
+
 import SalesChart, { type DailySales } from '@/components/dashboard/salesChart';
-import { Button } from '@/components/ui/button';
+
+import EmptyStock from '@/components/dashboard/emptyStock';
+
+import MoneyOwed from '@/components/dashboard/moneyOwed';
+import EmptyInvoice from '@/components/dashboard/emptyInvoice';
+import { Bell, SearchIcon } from 'lucide-react';
+import { useSubscription } from '@/api/subscription/subscriptionApi';
+import TrialBanner from '@/components/dashboard/trialBanner';
 
 const SETUP_TASKS: SetupTask[] = [
   { label: 'Business details', done: true, href: '/onboarding/step-one' },
@@ -32,65 +38,66 @@ const SAMPLE_SALES: DailySales[] = [
 
 const Dashboard = () => {
   const { user } = useUser();
-  return (
-    <div className="space-y-6">
-      <h1 className="text-h3-bold">{getGreeting(user?.name || '')}</h1>
 
-      <main className="flex gap-6">
-        <div className="w-3/5 space-y-6">
+  const { greeting, firstName } = getGreeting(user?.name || '');
+
+  return (
+    <div className="space-y-6 md:space-y-2">
+      <TrialBanner />
+      <header className="flex gap-2 items-center mb-4">
+        <div className="h-10 w-10 md:hidden">
+          <img
+            src={OjahubLogo}
+            alt="ojahub-logo"
+            className="object-contain size-full"
+          />
+        </div>
+        <h1 className=" w-[60%] flex flex-col md:block lg:text-h3-bold">
+          <span className="font-light text-md lg:font-bold md:text-h3-semibold">
+            {greeting},{' '}
+          </span>
+          <span className="font-bold text-h4-medium md:text-h3-semibold">
+            {firstName}
+          </span>
+        </h1>
+
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          <button
+            type="button"
+            aria-label="Search"
+            className="flex size-[46px] items-center justify-center rounded-full border border-border-default bg-white"
+          >
+            <SearchIcon />
+          </button>
+
+          {/* the add button opens the Add product page for now */}
+          <button
+            type="button"
+            aria-label="Add stock"
+            // onClick={() => navigate('/products/new')}
+            className="flex size-[46px] items-center justify-center rounded-full"
+          >
+            <Bell />
+          </button>
+        </div>
+      </header>
+
+      <main className="flex flex-col gap-6 ">
+        <div className="space-y-6 md:gap-6 md:grid md:grid-cols-[4fr_2fr] ">
           <DashboardCard />
 
-          <SalesChart days={SAMPLE_SALES} />
-
-          <div className="p-6 border border-border-subtle rounded-2xl flex justify-center items-center flex-col text-center">
-            <div className="h-20 w-20 mb-5">
-              <img src={AddInvoice} className="size-full object-contain" />
-            </div>
-            <div className="space-y-2 mb-4">
-              <h2 className="text-h5-bold">No invoices yet</h2>
-              <p className="text-text-secondary">
-                Create an invoice, send it on WhatsApp and your customer pays
-                with their own one-time account number.
-              </p>
-            </div>
-            <Button size={'lg'}>
-              Create invoice <ArrowRight />
-            </Button>
-          </div>
-        </div>
-        <div className="w-2/5 space-y-6">
           <SetupChecklist
             tasks={SETUP_TASKS}
             timeLeft="About 2 minutes to go"
           />
-
-          <div className="bg-secondary-base/20 rounded-2xl p-6 text-secondary-active space-y-3">
-            <div className="p-2 bg-background-main w-fit rounded-lg">
-              <ReceiptText size={20} className="" />
-            </div>
-            <p>Money owed to you</p>
-            <p className="text-h2-bold text-chart-5">₦0</p>
-            <p>
-              When a customer pays part or asks you to “book me down”, what they
-              owe is tracked here automatically.
-            </p>
-          </div>
-
-          <div className="p-6 border border-border-subtle rounded-2xl flex justify-center items-center flex-col text-center">
-            <div className="h-30 w-30">
-              <img src={AddProduct} className="size-full object-contain" />
-            </div>
-            <div className="space-y-2 mb-4">
-              <h2 className="text-h5-bold">No stock to watch yet</h2>
-              <p className="text-text-secondary">
-                Add products and we’ll text you before your best sellers run
-                out.
-              </p>
-            </div>
-            <Button size={'lg'} variant={'outline'}>
-              Add a product +
-            </Button>
-          </div>
+        </div>
+        <div className="space-y-6 md:gap-6 md:grid md:grid-cols-[4fr_2fr]">
+          <SalesChart days={SAMPLE_SALES} />
+          <MoneyOwed />
+        </div>
+        <div className="space-y-6 md:gap-6 md:grid md:grid-cols-[4fr_2fr]">
+          <EmptyInvoice />
+          <EmptyStock />
         </div>
       </main>
     </div>
