@@ -1,10 +1,15 @@
 import { useLogout } from '@/api/auth/authApi';
+import { getInitials } from '@/lib/utils';
+import { useUser } from '@/provider/user-context';
 import { Search, Bell, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 export default function Navbar() {
+  const { user } = useUser();
   const { mutate: logOut } = useLogout();
   const navigate = useNavigate();
+
+  console.log(user);
 
   return (
     <header className="hidden lg:flex h-[80px] w-full shrink-0 items-center justify-between border-b border-border-default bg-white px-4 sm:px-6 lg:px-8">
@@ -43,12 +48,12 @@ export default function Navbar() {
         {/* User Profile */}
         <button className="flex items-center gap-2 sm:gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-sm font-semibold text-white sm:h-10 sm:w-10">
-            AO
+            {getInitials(user?.name || '')}
           </div>
 
           <div className="hidden flex-col items-start md:flex">
             <span className="text-sm font-semibold text-text-primary">
-              Anthony Omeh
+              {user?.name}
             </span>
 
             <span className="text-xs text-text-secondary">

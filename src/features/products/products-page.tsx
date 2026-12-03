@@ -5,8 +5,12 @@ import ProductsTabs from "./components/products-tabs";
 import SummaryCards from "./components/summary-cards";
 import ProductsFilters from "./components/products-filters";
 import ProductsTable from "./components/products-table";
+import ProductsEmptyState from "./components/products-empty-state";
 import { SAMPLE_PRODUCTS } from "./data/sample-data";
 import type { StockFilter } from "./types";
+
+// set this to true to see the empty state, remove it when the backend is connected
+const SHOW_EMPTY = false;
 
 export default function ProductsPage() {
   // what the user typed in the search box
@@ -15,8 +19,10 @@ export default function ProductsPage() {
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   // which location is picked ("all" or a location id)
   const [locationId, setLocationId] = useState("all");
+  // every product we have (none, when we are testing the empty state)
+  const allProducts = SHOW_EMPTY ? [] : SAMPLE_PRODUCTS;
   // only the products that match the search, the picked button and the location
-  const products = SAMPLE_PRODUCTS.filter((product) => {
+  const products = allProducts.filter((product) => {
     const matchesSearch = product.name
       .toLowerCase()
       .includes(search.trim().toLowerCase());
@@ -33,6 +39,21 @@ export default function ProductsPage() {
     );
     return matchesSearch && matchesLocation && (stockFilter === "all" || isLow);
   });
+
+  // no products at all: show the header and the empty state
+  if (allProducts.length === 0) {
+    return (
+      <div className="flex flex-col gap-[15px] lg:gap-[26px]">
+        <ProductsHeader />
+        {/* the tabs only show on mobile in the empty design */}
+        <div className="lg:hidden">
+          <ProductsTabs />
+        </div>
+        <ProductsEmptyState />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col lg:gap-[26px]">
       {/* header and tabs: 15px apart on mobile */}

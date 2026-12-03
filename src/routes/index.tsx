@@ -134,76 +134,37 @@ const routes: RouteObject[] = [
               return { Component };
             },
           },
+          // {
+          //   path: 'success',
+          //   lazy: async () => {
+          //     const { default: Component } =
+          //       await import('./onboarding/success');
+          //     return { Component };
+          //   },
+          // },
           {
-            path: "success",
+            path: 'expired',
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/success");
-              return { Component };
-            },
-          },
-          {
-            path: "expired",
-            lazy: async () => {
-              const { default: Component } =
-                await import("./onboarding/expired");
+                await import('./onboarding/expired');
               return { Component };
             },
           },
         ],
       },
-
-      // // DEVELOPMENT INVOICE PREVIEW
-      // ...(import.meta.env.DEV
-      //   ? [
-      //       {
-      //         path: "__dev",
-      //         Component: DashboardLayout,
-      //         children: [
-      //           {
-      //             path: "invoice-preview",
-      //             lazy: async () => {
-      //               const { default: Component } =
-      //                 await import("./Dashboard/invoices/invoicepage");
-      //               return { Component };
-      //             },
-      //           },
-      //           {
-      //             path: "invoice-preview/:invoiceNo",
-      //             lazy: async () => {
-      //               const { default: Component } =
-      //                 await import("./Dashboard/invoices/invoicedetail");
-      //               return { Component };
-      //             },
-      //           },
-      //           {
-      //             path: "new-invoice",
-      //             lazy: async () => {
-      //               const { default: Component } =
-      //                 await import("./Dashboard/invoices/newinvoice");
-      //               return { Component };
-      //             },
-      //           },
-      //           {
-      //             path: "review-invoice",
-      //             lazy: async () => {
-      //               const { default: Component } =
-      //                 await import("./Dashboard/invoices/reviewinvoice");
-      //               return { Component };
-      //             },
-      //           },
-      //           {
-      //             path: "invoice-ready/:invoiceNo",
-      //             lazy: async () => {
-      //               const { default: Component } =
-      //                 await import("./Dashboard/invoices/invoiceready");
-      //               return { Component };
-      //             },
-      //           },
-      //         ],
-      //       },
-      //     ]
-      //   : []),
+      {
+        path: 'payment',
+        loader: onboardingLoader,
+        children: [
+          {
+            path: 'callback',
+            lazy: async () => {
+              const { default: Component } = await import('./payment/callback');
+              return { Component };
+            },
+          },
+        ],
+      },
 
       // PROTECTED DASHBOARD ROUTES
       {
@@ -287,6 +248,44 @@ const routes: RouteObject[] = [
                   return { Component };
                 },
               },
+               {
+                path: 'products/:productId',
+                lazy: async () => {
+                  const { default: Component } =
+                    await import('@/features/products/product-details-page');
+                  return { Component };
+                },
+              },
+              {
+        path: 'products/new',
+        lazy: async () => {
+          const { default: Component } = await import('@/features/products/add-product-page');
+          return { Component };
+        },
+      },
+      {
+                path: 'products/:productId/edit',
+                lazy: async () => {
+                  const { default: Component } = await import(
+                    '@/features/products/edit-product-page'
+                  );
+                  return { Component };
+                },
+              },
+              {
+  path: 'products/price-profile',
+  lazy: async () => {
+    const { default: Component } = await import('@/features/products/price-profile-page');
+    return { Component };
+  },
+},
+{
+  path: 'products/stock',
+  lazy: async () => {
+    const { default: Component } = await import('@/features/products/add-adjust-stock-page');
+    return { Component };
+  },
+},
 
               // LOCATIONS
               {
@@ -365,6 +364,15 @@ const routes: RouteObject[] = [
                 lazy: async () => {
                   const { default: Component } =
                     await import("./Dashboard/support");
+                  return { Component };
+                },
+              },
+              {
+                path: 'support/:slug',
+                lazy: async () => {
+                  const { default: Component } = await import(
+                    './Dashboard/support/helpLayout'
+                  );
                   return { Component };
                 },
               },
