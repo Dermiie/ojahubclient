@@ -193,6 +193,22 @@ const routes = [
                 },
               },
               {
+                path:`locations/:locationId`,
+                lazy: async () => {
+                  const { default: Component } =
+                    await import('./Dashboard/locations/details');
+                  return { Component };
+                },
+              },
+              {
+                path:`locations/new`,
+                lazy: async () => {
+                  const { default: Component } =
+                    await import('./Dashboard/locations/new-location');
+                  return { Component };
+                },
+              },
+              {
                 path: 'transfers',
                 lazy: async () => {
                   const { default: Component } =
