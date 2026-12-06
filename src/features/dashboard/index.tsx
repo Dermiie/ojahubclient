@@ -14,7 +14,6 @@ import EmptyStock from '@/components/dashboard/emptyStock';
 import MoneyOwed from '@/components/dashboard/moneyOwed';
 import EmptyInvoice from '@/components/dashboard/emptyInvoice';
 import { Bell, SearchIcon } from 'lucide-react';
-// import { useSubscription } from '@/api/subscription/subscriptionApi';
 import TrialBanner from '@/components/dashboard/trialBanner';
 
 const SETUP_TASKS: SetupTask[] = [

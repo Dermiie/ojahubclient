@@ -296,6 +296,24 @@ const routes: RouteObject[] = [
                   return { Component };
                 },
               },
+              {
+                path: "locations/new",
+                lazy: async () => {
+                  const { default: Component } = await import(
+                    "./Dashboard/locations/new-location"
+                  );
+                  return { Component };
+                },
+              },
+              {
+                path: "locations/:locationId",
+                lazy: async () => {
+                  const { default: Component } = await import(
+                    "./Dashboard/locations/details"
+                  );
+                  return { Component };
+                },
+              },
 
               // TRANSFERS
               {
@@ -363,7 +381,7 @@ const routes: RouteObject[] = [
                 path: "support",
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/support");
+                    await import("./Dashboard/support/helpLayout");
                   return { Component };
                 },
               },
@@ -371,7 +389,7 @@ const routes: RouteObject[] = [
                 path: 'support/:slug',
                 lazy: async () => {
                   const { default: Component } = await import(
-                    './Dashboard/support/helpLayout'
+                    "./Dashboard/support"
                   );
                   return { Component };
                 },
