@@ -1,7 +1,7 @@
 // The Product and Location boxes at the top of the Add or adjust stock page
-import arrowDownIcon from "../assets/icons/arrow-down.svg";
-import locationIcon from "../assets/icons/location-shop.svg";
-import { LOCATIONS, SAMPLE_PRODUCTS } from "../data/sample-data";
+import arrowDownIcon from '../assets/icons/arrow-down.svg';
+import locationIcon from '../assets/icons/location-shop.svg';
+import { LOCATIONS, SAMPLE_PRODUCTS } from '../data/sample-data';
 
 type Props = {
   productId: string;
@@ -12,15 +12,15 @@ type Props = {
 
 // the look every box shares, full width on mobile and half the row on desktop (350 at the Figma width)
 const boxStyle =
-  "relative flex w-full items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4 lg:min-w-0 lg:flex-1";
+  'relative flex w-full items-center gap-3 rounded-[21px] border border-[#848E89] px-3 py-4 lg:min-w-0 lg:flex-1';
 
 // the small grey label above the value
 const labelStyle =
-  "text-[14px] leading-[1.3] tracking-[-0.02em] text-[#727E79]";
+  'text-[14px] leading-[1.3] tracking-[-0.02em] text-[#727E79]';
 
 // the value under the label, medium on mobile and semibold on desktop
 const valueStyle =
-  "truncate text-[16px] font-medium leading-[1.3] tracking-normal text-[#1F2A24] lg:font-semibold lg:tracking-[-0.02em]";
+  'truncate text-[16px] font-medium leading-[1.3] tracking-normal text-[#1F2A24] lg:font-semibold lg:tracking-[-0.02em]';
 
 export default function StockSelects({
   productId,
@@ -40,7 +40,7 @@ export default function StockSelects({
         <img
           src={product?.image}
           alt=""
-          className="size-10 shrink-0 rounded-[13px] bg-[#2E8B57] object-cover"
+          className="size-10 shrink-0 rounded-[13px] bg-primary-base object-cover"
         />
         <div className="flex min-w-0 flex-1 items-center justify-between">
           <div className="flex min-w-0 flex-col gap-[2px]">

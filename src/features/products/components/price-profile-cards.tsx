@@ -1,37 +1,37 @@
 // Mobile list of price profiles (hidden on desktop, the table shows there)
-import { useState } from "react";
-import pencilIcon from "../assets/icons/pencil.svg";
-import { SAMPLE_PRODUCTS } from "../data/sample-data";
+import { useState } from 'react';
+import pencilIcon from '../assets/icons/pencil.svg';
+import { SAMPLE_PRODUCTS } from '../data/sample-data';
 
 const PROFILES = [
   {
-    id: "retail",
-    letters: "R",
-    name: "Retail",
-    note: "42 customers · walk-in buyers",
+    id: 'retail',
+    letters: 'R',
+    name: 'Retail',
+    note: '42 customers · walk-in buyers',
     isDefault: true,
-    avatarClass: "bg-[#F4F6F5] text-[#1F2A24]",
+    avatarClass: 'bg-[#F4F6F5] text-[#1F2A24]',
   },
   {
-    id: "semi-wholesale",
-    letters: "SW",
-    name: "Semi-wholesale",
-    note: "12 customers · small shops",
+    id: 'semi-wholesale',
+    letters: 'SW',
+    name: 'Semi-wholesale',
+    note: '12 customers · small shops',
     isDefault: false,
-    avatarClass: "bg-[#E7F3EC] text-[#257349]",
+    avatarClass: 'bg-[#E7F3EC] text-[#257349]',
   },
   {
-    id: "bulk-importer",
-    letters: "BI",
-    name: "Bulk importer",
-    note: "6 customers · big orders",
+    id: 'bulk-importer',
+    letters: 'BI',
+    name: 'Bulk importer',
+    note: '6 customers · big orders',
     isDefault: false,
-    avatarClass: "bg-[#F8ECDF] text-[#4E331C]",
+    avatarClass: 'bg-[#F8ECDF] text-[#4E331C]',
   },
 ];
 
 // the prices come from Super Wax Ankara for now, same as the desktop table
-const product = SAMPLE_PRODUCTS.find((item) => item.id === "super-wax-ankara");
+const product = SAMPLE_PRODUCTS.find((item) => item.id === 'super-wax-ankara');
 
 // the price and the minimum for one profile, Retail starts at 1
 const tierFor = (name: string) => {
@@ -49,14 +49,14 @@ const START_VALUES: Record<string, { price: number; minimum: number }> =
   );
 
 // keep only the numbers when someone types
-const onlyDigits = (text: string) => text.replace(/\D/g, "");
+const onlyDigits = (text: string) => text.replace(/\D/g, '');
 
 // the label above each box
-const labelStyle = "text-[12px] leading-none tracking-[-0.02em] text-[#727E79]";
+const labelStyle = 'text-[12px] leading-none tracking-[-0.02em] text-[#727E79]';
 
 // the box you type in
 const boxStyle =
-  "flex h-[48px] items-center gap-1 rounded-[16px] border border-[#848E89] px-3 text-[16px] font-medium leading-none text-[#1F2A24]";
+  'flex h-[48px] items-center gap-1 rounded-[16px] border border-[#848E89] px-3 text-[16px] font-medium leading-none text-[#1F2A24]';
 
 export default function PriceProfileCards() {
   // the saved price and minimum for each profile
@@ -64,7 +64,7 @@ export default function PriceProfileCards() {
   // which card is open for editing, null means none
   const [editing, setEditing] = useState<string | null>(null);
   // what is typed in the boxes right now, not saved yet
-  const [draft, setDraft] = useState({ price: "", minimum: "" });
+  const [draft, setDraft] = useState({ price: '', minimum: '' });
 
   // pencil clicked: open that card and fill the boxes with its numbers
   const startEdit = (id: string) => {
@@ -119,7 +119,7 @@ export default function PriceProfileCards() {
                     {profile.name}
                   </span>
                   {profile.isDefault && (
-                    <span className="rounded-full bg-[#2E8B57] px-2 py-[3px] text-[11px] font-medium leading-none tracking-[-0.02em] text-white">
+                    <span className="rounded-full bg-primary-base px-2 py-[3px] text-[11px] font-medium leading-none tracking-[-0.02em] text-white">
                       Default
                     </span>
                   )}
@@ -170,8 +170,8 @@ export default function PriceProfileCards() {
                       <input
                         value={
                           draft.price
-                            ? Number(draft.price).toLocaleString("en-US")
-                            : ""
+                            ? Number(draft.price).toLocaleString('en-US')
+                            : ''
                         }
                         onChange={(e) =>
                           setDraft({
@@ -199,7 +199,7 @@ export default function PriceProfileCards() {
                     type="button"
                     onClick={save}
                     disabled={!canSave}
-                    className="h-[44px] flex-1 rounded-[60px] bg-[#2E8B57] text-[14px] font-semibold leading-none text-white disabled:opacity-50"
+                    className="h-[44px] flex-1 rounded-[60px] bg-primary-base text-[14px] font-semibold leading-none text-white disabled:opacity-50"
                   >
                     Save changes
                   </button>
