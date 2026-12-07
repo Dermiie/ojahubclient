@@ -21,34 +21,34 @@ interface StockLocation {
 
 // Temporary location data
 const LOCATIONS: StockLocation[] = [
-  // {
-  //   id: "1",
-  //   name: "Balogun Stall 3",
-  //   type: "shop",
-  //   address: "Line 4, beside the gate",
-  //   items: 32,
-  //   value: 780_000,
-  //   runningLow: 2,
-  //   isMain: true,
-  // },
-  // {
-  //   id: "2",
-  //   name: "Maza Maza Warehouse",
-  //   type: "warehouse",
-  //   address: "Old Ojo Road",
-  //   items: 201,
-  //   value: 3_400_000,
-  //   runningLow: 0,
-  // },
-  // {
-  //   id: "3",
-  //   name: "Trade Fair Shop B12",
-  //   type: "shop",
-  //   address: "ASPAMDA, Trade Fair",
-  //   items: 14,
-  //   value: 630_000,
-  //   runningLow: 0,
-  // },
+  {
+    id: "1",
+    name: "Balogun Stall 3",
+    type: "shop",
+    address: "Line 4, beside the gate",
+    items: 32,
+    value: 780_000,
+    runningLow: 2,
+    isMain: true,
+  },
+  {
+    id: "2",
+    name: "Maza Maza Warehouse",
+    type: "warehouse",
+    address: "Old Ojo Road",
+    items: 201,
+    value: 3_400_000,
+    runningLow: 0,
+  },
+  {
+    id: "3",
+    name: "Trade Fair Shop B12",
+    type: "shop",
+    address: "ASPAMDA, Trade Fair",
+    items: 14,
+    value: 630_000,
+    runningLow: 0,
+  },
 ];
 
 // Format stock value
@@ -212,9 +212,7 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
       No locations yet
     </h2>
 
-    <h2 className="block lg:hidden text-lg font-bold text-text-primary">
-      Only your main shop so far
-    </h2>
+  
 
     <p className="mt-2 max-w-[340px] text-sm leading-6 text-text-secondary sm:max-w-[420px]">
       Add your warehouse or another stall to track stock in each place and move goods between them.
@@ -253,14 +251,17 @@ const Locations = () => {
 
         <div className="hidden items-center gap-2 sm:flex">
           <Button
-            variant="outline"
-            className="rounded-full border-secondary-base bg-white text-secondary-base hover:bg-[#FAF4ED] hover:text-secondary-base"
+            variant="default"
+            className="rounded-md p-4 bg-[#FAF4ED] text-secondary-base hover:bg-[#FAF4E0] hover:text-secondary-base"
+            onClick={() => {
+              navigate("../transfers/index.tsx");
+            }}
           >
-            <img src={moveTruckLogo} alt="" className="h-4 w-4" />
+            <img src={moveTruckLogo} alt="" className="h-4 w-4"  />
             Move stock
           </Button>
 
-          <Button className="rounded-full" onClick={handleAddLocation}>
+          <Button className="rounded-md p-4" onClick={handleAddLocation}>
             <Plus size={16} />
             Add location
           </Button>
@@ -280,14 +281,14 @@ const Locations = () => {
       <div
         role="tablist"
         aria-label="Stock sections"
-        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto"
+        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto lg:hidden h-12"
       >
         {TABS.map((tab) => (
           <button
             key={tab}
             role="tab"
             aria-selected={tab === activeTab}
-            className={`flex-1 rounded-full py-2 text-xs sm:flex-none sm:px-6 ${
+            className={`flex-1 rounded-full h-10  py-2 text-xs sm:flex-none sm:px-6 ${
               tab === activeTab
                 ? "bg-primary-base font-semibold text-white"
                 : "text-text-secondary"

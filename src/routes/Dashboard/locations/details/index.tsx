@@ -1,15 +1,17 @@
 import {
-  ArrowLeft,
+  
   ArrowDownLeft,
   ChevronRight,
-  Pencil,
   Plus,
   Store,
   Truck,
   DotIcon,
 } from "lucide-react";
+
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import lessThan from "@/assets/locations/LessThan.svg"
+import moveTruckLogo from "@/assets/locations/moveTruck logo.svg";
 
 import superWaxImage from "@/assets/locations/Superwax ankara img.svg";
 import hollandisImage from "@/assets/locations/Hollandis wax img.svg";
@@ -74,7 +76,7 @@ const LocationDetails = () => {
             aria-label="Back to locations"
             onClick={() => navigate("/locations")}
           >
-            <ArrowLeft size={16} />
+           <img src={lessThan} alt="Less than" />
           </Button>
 
           {/* Title lives inside the summary card on mobile */}
@@ -87,29 +89,24 @@ const LocationDetails = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="hidden rounded-full sm:flex">
-            <Pencil size={14} />
-            Edit
-          </Button>
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="rounded-full px-4 sm:hidden"
-          >
-            Edit
-          </Button>
+
+ 
 
           <div className="hidden items-center gap-2 sm:flex">
             <Button
               variant="outline"
-              className="rounded-full border-secondary-base text-secondary-base hover:bg-[#FAF4ED] hover:text-secondary-base"
+              className="rounded-full border-secondary-base text-secondary-base hover:bg-[#FAF4ED] hover:text-secondary-base" onClick={() => {
+                navigate("../transfers/index.tsx");
+              }}
             >
-              <ArrowDownLeft size={14} />
+              <img src={moveTruckLogo} alt="MoveTruck" />
               Move stock
             </Button>
 
-            <Button className="rounded-full">
+            <Button className="rounded-full" onClick={() => {
+                navigate("../locations/new-location/index.tsx");
+              }}>
               <Plus size={14} />
               Add stock
             </Button>
@@ -163,7 +160,7 @@ const LocationDetails = () => {
       {/* Mobile Stock Actions */}
       <div className="grid grid-cols-2 gap-3 sm:hidden">
         <Button variant="outline" className="h-11 w-full rounded-full">
-          <ArrowDownLeft size={15} />
+          <Plus size={15} />
           Move stock
         </Button>
 
@@ -298,7 +295,7 @@ const LocationDetails = () => {
                 <p
                   className={`text-xs font-medium ${
                     product.status === "Low"
-                      ? "text-[#C46B32]"
+                      ? "text-[#CC5500]"
                       : "text-text-secondary"
                   }`}
                 >

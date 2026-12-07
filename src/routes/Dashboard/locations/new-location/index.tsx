@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowLeft, Check, Store, Warehouse, MapPin } from "lucide-react";
+import {  Check, Store, Warehouse, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import lessThan  from "../../../../assets/locations/LessThan.svg"
 
 type LocationType = "shop" | "warehouse";
 
@@ -25,7 +26,7 @@ const NewLocation = () => {
           aria-label="Back to locations"
           onClick={() => navigate("/locations")}
         >
-          <ArrowLeft size={16} />
+          <img src={lessThan} alt="Less than" />
         </Button>
 
         <div>
