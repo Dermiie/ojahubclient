@@ -1,18 +1,19 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
-import { ArrowLeft, Check, Store, Warehouse, MapPin } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { Check, Store, Warehouse, MapPin } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import lessThan from '@/assets/locations/LessThan.svg';
 
-type LocationType = "shop" | "warehouse";
+type LocationType = 'shop' | 'warehouse';
 
 const NewLocation = () => {
   const navigate = useNavigate();
 
-  const [locationType, setLocationType] = useState<LocationType>("shop");
+  const [locationType, setLocationType] = useState<LocationType>('shop');
   const [isMainLocation, setIsMainLocation] = useState(false);
 
-  const isShop = locationType === "shop";
-  const isWarehouse = locationType === "warehouse";
+  const isShop = locationType === 'shop';
+  const isWarehouse = locationType === 'warehouse';
 
   return (
     <div className="w-full space-y-6">
@@ -23,9 +24,9 @@ const NewLocation = () => {
           size="icon"
           className="h-9 w-9 rounded-full"
           aria-label="Back to locations"
-          onClick={() => navigate("/locations")}
+          onClick={() => navigate('/locations')}
         >
-          <ArrowLeft size={16} />
+          <img src={lessThan} alt="Less than" />
         </Button>
 
         <div>
@@ -60,9 +61,9 @@ const NewLocation = () => {
               type="button"
               role="radio"
               aria-checked={isShop}
-              onClick={() => setLocationType("shop")}
+              onClick={() => setLocationType('shop')}
               className={`flex items-center gap-3 rounded-2xl border border-primary-base bg-white p-4 text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-base focus-visible:ring-offset-2 ${
-                isShop ? "ring-1 ring-primary-base" : ""
+                isShop ? 'ring-1 ring-primary-base' : ''
               }`}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-base text-white">
@@ -78,7 +79,7 @@ const NewLocation = () => {
 
               <span
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                  isShop ? "border-primary-base" : "border-border-strong"
+                  isShop ? 'border-primary-base' : 'border-border-strong'
                 }`}
               >
                 {isShop && (
@@ -92,9 +93,9 @@ const NewLocation = () => {
               type="button"
               role="radio"
               aria-checked={isWarehouse}
-              onClick={() => setLocationType("warehouse")}
+              onClick={() => setLocationType('warehouse')}
               className={`flex items-center gap-3 rounded-2xl border border-secondary-base bg-[#FAF4ED] p-4 text-left transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary-base focus-visible:ring-offset-2 ${
-                isWarehouse ? "ring-1 ring-secondary-base" : ""
+                isWarehouse ? 'ring-1 ring-secondary-base' : ''
               }`}
             >
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3E8DA] text-secondary-base">
@@ -102,9 +103,7 @@ const NewLocation = () => {
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-text-primary">
-                  Warehouse
-                </p>
+                <p className="text-sm font-bold text-text-primary">Warehouse</p>
                 <p className="text-xs text-text-secondary">
                   Where you store your stock
                 </p>
@@ -112,7 +111,7 @@ const NewLocation = () => {
 
               <span
                 className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-                  isWarehouse ? "border-secondary-base" : "border-border-strong"
+                  isWarehouse ? 'border-secondary-base' : 'border-border-strong'
                 }`}
               >
                 {isWarehouse && (
@@ -206,7 +205,7 @@ const NewLocation = () => {
             type="button"
             variant="outline"
             className="h-11 w-full rounded-full px-6 sm:w-auto"
-            onClick={() => navigate("/locations")}
+            onClick={() => navigate('/locations')}
           >
             Cancel
           </Button>
