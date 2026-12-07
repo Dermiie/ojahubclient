@@ -5,6 +5,7 @@ import desktopLogo from '@/assets/logo/Logo-forgot password.svg';
 import { parseApiError } from '@/api/api';
 import { useForgotPassword, useResetPassword } from '@/api/auth/authApi';
 import { strongPasswordSchema } from '@/lib/validations';
+import { toast } from '@/lib/toast';
 
 export default function SetNewPassword() {
   const navigate = useNavigate();
@@ -92,7 +93,12 @@ export default function SetNewPassword() {
       {
         onSuccess: (message) => {
           setSuccessMessage(message);
-          setTimeout(() => navigate('/auth/login', { replace: true }), 1500);
+          setTimeout(() => {
+            toast.success('Password changed', {
+              description: 'Log in with your new password.',
+            });
+            navigate('/auth/login', { replace: true });
+          }, 1500);
         },
         onError: (error) => {
           const { message, fieldErrors } = parseApiError(error);

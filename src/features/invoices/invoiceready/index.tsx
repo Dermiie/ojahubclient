@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { Check, Copy, Link2, MessageCircle, X, FileText } from "lucide-react";
-import { Link, useParams } from "react-router";
+import { useEffect, useState } from 'react';
+import { Check, Copy, Link2, MessageCircle, X, FileText } from 'lucide-react';
+import { Link, useParams } from 'react-router';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 
 import {
   fetchInvoices,
@@ -11,7 +11,7 @@ import {
   getInvoiceTotal,
   type Invoice,
   type Customer,
-} from "@/lib/invoices";
+} from '@/lib/invoices';
 
 export default function InvoiceReadyPage() {
   const { invoiceNo } = useParams();
@@ -20,7 +20,7 @@ export default function InvoiceReadyPage() {
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -28,7 +28,7 @@ export default function InvoiceReadyPage() {
     async function loadInvoice() {
       try {
         setLoading(true);
-        setError("");
+        setError('');
 
         const [invoices, customers] = await Promise.all([
           fetchInvoices(),
@@ -51,10 +51,10 @@ export default function InvoiceReadyPage() {
         setInvoice(foundInvoice);
         setCustomer(foundCustomer);
       } catch (err) {
-        console.error("Could not load invoice:", err);
+        console.error('Could not load invoice:', err);
 
         if (active) {
-          setError("Unable to load this invoice. Please try again.");
+          setError('Unable to load this invoice. Please try again.');
         }
       } finally {
         if (active) {
@@ -98,12 +98,12 @@ export default function InvoiceReadyPage() {
           </div>
 
           <h1 className="mt-5 text-xl font-bold text-text-primary sm:text-2xl">
-            {error ? "Something went wrong" : "Invoice not found"}
+            {error ? 'Something went wrong' : 'Invoice not found'}
           </h1>
 
           <p className="mt-3 text-sm leading-7 text-text-secondary sm:text-base">
             {error ||
-              "This invoice could not be found in your saved invoice data."}
+              'This invoice could not be found in your saved invoice data.'}
           </p>
 
           <Link
@@ -118,11 +118,11 @@ export default function InvoiceReadyPage() {
   }
 
   const total = getInvoiceTotal(invoice);
-  const customerName = customer?.name ?? "Customer";
+  const customerName = customer?.name ?? 'Customer';
 
   // Placeholder business name until it is connected to the
   // signed-in business or organisation data.
-  const businessName = "Adaeze Fabrics";
+  const businessName = 'Adaeze Fabrics';
 
   // Placeholder URL until public invoice links and payment
   // provider integration are connected.
@@ -130,18 +130,18 @@ export default function InvoiceReadyPage() {
   const fullPayLink = `https://${payLink}`;
 
   const sentTime = new Date()
-    .toLocaleTimeString("en-NG", {
-      hour: "numeric",
-      minute: "2-digit",
+    .toLocaleTimeString('en-NG', {
+      hour: 'numeric',
+      minute: '2-digit',
       hour12: true,
     })
-    .replace(/\s/g, "")
+    .replace(/\s/g, '')
     .toLowerCase();
 
   const messageIntro =
     `Hello ${customerName}, thank you for your business at ${businessName}. ` +
     `Your invoice for ` +
-    `${invoice.lines.map((line) => `${line.name} x${line.qty}`).join(", ")} ` +
+    `${invoice.lines.map((line) => `${line.name} x${line.qty}`).join(', ')} ` +
     `is ready. Total due: ${formatNaira(total)}. ` +
     `View details and pay instantly here: `;
 
@@ -156,7 +156,7 @@ export default function InvoiceReadyPage() {
         setCopied(false);
       }, 2500);
     } catch (err) {
-      console.error("Could not copy invoice link:", err);
+      console.error('Could not copy invoice link:', err);
       setCopied(false);
     }
   };
@@ -248,7 +248,7 @@ export default function InvoiceReadyPage() {
               <Copy size={16} />
             )}
 
-            {copied ? "Copied" : "Copy"}
+            {copied ? 'Copied' : 'Copy'}
           </Button>
         </section>
 

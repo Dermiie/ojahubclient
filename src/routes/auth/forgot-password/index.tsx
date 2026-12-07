@@ -5,6 +5,7 @@ import desktopLogo from '@/assets/logo/Logo-forgot password.svg';
 import forgotPasswordIcon from '@/assets/logo/forgot password icon.svg';
 import { parseApiError } from '@/api/api';
 import { useForgotPassword } from '@/api/auth/authApi';
+import { toast } from '@/lib/toast';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -38,6 +39,9 @@ export default function ForgotPassword() {
       { email: trimmedEmail },
       {
         onSuccess: () => {
+          toast.success('Code sent', {
+            description: `Check ${trimmedEmail} for your 6-digit code.`,
+          });
           navigate('/auth/verify?flow=forgot-password', {
             state: { email: trimmedEmail, codeSent: true },
           });

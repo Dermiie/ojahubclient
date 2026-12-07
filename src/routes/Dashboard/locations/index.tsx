@@ -1,11 +1,11 @@
-import { Plus, Store, Warehouse } from "lucide-react";
-import { useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
-import moveTruckLogo from "@/assets/locations/moveTruck logo.svg";
-import emptyStateLogo from "@/assets/locations/EmptyStateLogo.svg";
+import { Plus, Store, Warehouse } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { Button } from '@/components/ui/button';
+import moveTruckLogo from '@/assets/locations/moveTruck logo.svg';
+import emptyStateLogo from '@/assets/locations/EmptyStateLogo.svg';
 
 // Location type
-type LocationType = "shop" | "warehouse";
+type LocationType = 'shop' | 'warehouse';
 
 // Location data
 interface StockLocation {
@@ -21,34 +21,34 @@ interface StockLocation {
 
 // Temporary location data
 const LOCATIONS: StockLocation[] = [
-  {
-    id: "1",
-    name: "Balogun Stall 3",
-    type: "shop",
-    address: "Line 4, beside the gate",
-    items: 32,
-    value: 780_000,
-    runningLow: 2,
-    isMain: true,
-  },
-  {
-    id: "2",
-    name: "Maza Maza Warehouse",
-    type: "warehouse",
-    address: "Old Ojo Road",
-    items: 201,
-    value: 3_400_000,
-    runningLow: 0,
-  },
-  {
-    id: "3",
-    name: "Trade Fair Shop B12",
-    type: "shop",
-    address: "ASPAMDA, Trade Fair",
-    items: 14,
-    value: 630_000,
-    runningLow: 0,
-  },
+  // {
+  //   id: "1",
+  //   name: "Balogun Stall 3",
+  //   type: "shop",
+  //   address: "Line 4, beside the gate",
+  //   items: 32,
+  //   value: 780_000,
+  //   runningLow: 2,
+  //   isMain: true,
+  // },
+  // {
+  //   id: "2",
+  //   name: "Maza Maza Warehouse",
+  //   type: "warehouse",
+  //   address: "Old Ojo Road",
+  //   items: 201,
+  //   value: 3_400_000,
+  //   runningLow: 0,
+  // },
+  // {
+  //   id: "3",
+  //   name: "Trade Fair Shop B12",
+  //   type: "shop",
+  //   address: "ASPAMDA, Trade Fair",
+  //   items: 14,
+  //   value: 630_000,
+  //   runningLow: 0,
+  // },
 ];
 
 // Format stock value
@@ -89,29 +89,25 @@ const LocationCard = ({
   onClick: () => void;
 }) => {
   const isMain = location.isMain;
-  const isWarehouse = location.type === "warehouse";
+  const isWarehouse = location.type === 'warehouse';
 
   const Icon = isWarehouse ? Warehouse : Store;
 
   const cardStyle = isMain
-    ? "bg-[#14472B] text-white"
+    ? 'bg-[#14472B] text-white'
     : isWarehouse
-      ? "bg-[#F8EEE2] text-text-primary"
-      : "border border-black/10 bg-white text-text-primary";
+      ? 'bg-[#F8EEE2] text-text-primary'
+      : 'border border-black/10 bg-white text-text-primary';
 
   const badgeStyle = isMain
-    ? "bg-white/15 text-white"
+    ? 'bg-white/15 text-white'
     : isWarehouse
-      ? "bg-white text-[#8A5A2B]"
-      : "bg-primary-subtle text-primary-base";
+      ? 'bg-white text-[#8A5A2B]'
+      : 'bg-primary-subtle text-primary-base';
 
-  const mutedStyle = isMain
-    ? "text-white/70"
-    : "text-text-secondary";
+  const mutedStyle = isMain ? 'text-white/70' : 'text-text-secondary';
 
-  const dividerStyle = isMain
-    ? "border-white/15"
-    : "border-black/10";
+  const dividerStyle = isMain ? 'border-white/15' : 'border-black/10';
 
   return (
     <article
@@ -119,7 +115,7 @@ const LocationCard = ({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onClick();
         }
@@ -138,7 +134,9 @@ const LocationCard = ({
 
       <div className="relative">
         <div className="flex items-start justify-between">
-          <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${badgeStyle}`}>
+          <span
+            className={`flex h-9 w-9 items-center justify-center rounded-lg ${badgeStyle}`}
+          >
             <Icon size={18} />
           </span>
 
@@ -153,14 +151,24 @@ const LocationCard = ({
           <h2 className="text-base font-bold">{location.name}</h2>
 
           <p className={`text-xs ${mutedStyle}`}>
-            {isWarehouse ? "Warehouse" : "Shop"} · {location.address}
+            {isWarehouse ? 'Warehouse' : 'Shop'} · {location.address}
           </p>
         </div>
 
-        <div className={`mt-4 grid grid-cols-3 gap-2 border-t pt-3 ${dividerStyle}`}>
+        <div
+          className={`mt-4 grid grid-cols-3 gap-2 border-t pt-3 ${dividerStyle}`}
+        >
           <Stat value={location.items} label="items" muted={mutedStyle} />
-          <Stat value={formatNaira(location.value)} label="value" muted={mutedStyle} />
-          <Stat value={location.runningLow} label="running low" muted={mutedStyle} />
+          <Stat
+            value={formatNaira(location.value)}
+            label="value"
+            muted={mutedStyle}
+          />
+          <Stat
+            value={location.runningLow}
+            label="running low"
+            muted={mutedStyle}
+          />
         </div>
       </div>
     </article>
@@ -212,16 +220,16 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
       No locations yet
     </h2>
 
-  
+    <h2 className="block lg:hidden text-lg font-bold text-text-primary">
+      Only your main shop so far
+    </h2>
 
     <p className="mt-2 max-w-[340px] text-sm leading-6 text-text-secondary sm:max-w-[420px]">
-      Add your warehouse or another stall to track stock in each place and move goods between them.
+      Add your warehouse or another stall to track stock in each place and move
+      goods between them.
     </p>
 
-    <Button
-      onClick={onClick}
-      className="my-5 h-10 rounded-full px-5 text-sm"
-    >
+    <Button onClick={onClick} className="my-5 h-10 rounded-full px-5 text-sm">
       <Plus size={16} />
       Add location
     </Button>
@@ -229,19 +237,15 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
 );
 
 // Stock navigation tabs
-const TABS = [
-  { label: "Products", path: "/products" },
-  { label: "Locations", path: "/locations" },
-  { label: "Transfers", path: "/transfers" },
-];
+const TABS = ['Products', 'Locations', 'Transfers'];
 
 // Locations page
 const Locations = () => {
   const navigate = useNavigate();
-  const activeTab = "Locations";
+  const activeTab = 'Locations';
 
   const handleAddLocation = () => {
-    navigate("/locations/new");
+    navigate('/locations/new');
   };
 
   return (
@@ -255,17 +259,14 @@ const Locations = () => {
 
         <div className="hidden items-center gap-2 sm:flex">
           <Button
-            variant="default"
-            className="rounded-md p-4 bg-[#FAF4ED] text-secondary-base hover:bg-[#FAF4E0] hover:text-secondary-base"
-            onClick={() => {
-              navigate("/transfers");
-            }}
+            variant="outline"
+            className="rounded-full border-secondary-base bg-white text-secondary-base hover:bg-[#FAF4ED] hover:text-secondary-base"
           >
-            <img src={moveTruckLogo} alt="" className="h-4 w-4"  />
+            <img src={moveTruckLogo} alt="" className="h-4 w-4" />
             Move stock
           </Button>
 
-          <Button className="rounded-md p-4" onClick={handleAddLocation}>
+          <Button className="rounded-full" onClick={handleAddLocation}>
             <Plus size={16} />
             Add location
           </Button>
@@ -285,23 +286,22 @@ const Locations = () => {
       <div
         role="tablist"
         aria-label="Stock sections"
-        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto lg:hidden h-12"
+        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto"
       >
         {TABS.map((tab) => (
-  <button
-    key={tab.label}
-    role="tab"
-    aria-selected={tab.label === activeTab}
-    onClick={() => navigate(tab.path)}
-    className={`flex-1 rounded-full h-10 py-2 text-xs sm:flex-none sm:px-6 ${
-      tab.label === activeTab
-        ? "bg-primary-base font-semibold text-white"
-        : "text-text-secondary"
-    }`}
-  >
-    {tab.label}
-  </button>
-))}
+          <button
+            key={tab}
+            role="tab"
+            aria-selected={tab === activeTab}
+            className={`flex-1 rounded-full py-2 text-xs sm:flex-none sm:px-6 ${
+              tab === activeTab
+                ? 'bg-primary-base font-semibold text-white'
+                : 'text-text-secondary'
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
       </div>
 
       {/* Locations content */}

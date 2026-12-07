@@ -1,12 +1,12 @@
-import type { ReactNode } from "react";
-import { Check } from "lucide-react";
+import type { ReactNode } from 'react';
+import { Check } from 'lucide-react';
 import {
   DEFAULT_UNIT,
   type Transfer,
   type TransferItem,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import ProductThumb from "./new/product-thumb";
-import { itemKey, totalQuantity } from "./transfer-utils";
+} from '@/features/transfers/transfersApi';
+import ProductThumb from './new/product-thumb';
+import { itemKey, totalQuantity } from './transfer-utils';
 
 interface TransferItemsProps {
   transfer: Transfer;
@@ -24,7 +24,7 @@ export default function TransferItems({
   onArrivedChange,
 }: TransferItemsProps) {
   const { status } = transfer;
-  const isTable = status === "in_transit";
+  const isTable = status === 'in_transit';
 
   const arrivedInput = (item: TransferItem) => (
     <input
@@ -32,7 +32,7 @@ export default function TransferItems({
       inputMode="numeric"
       value={arrivedDraft?.[itemKey(item)] ?? item.quantity}
       onChange={(event) => {
-        const typed = Number(event.target.value.replace(/\D/g, "")) || 0;
+        const typed = Number(event.target.value.replace(/\D/g, '')) || 0;
         onArrivedChange?.(itemKey(item), Math.min(typed, item.quantity));
       }}
       className="w-16 rounded-lg border border-border-default bg-background-main px-2 py-1 text-right text-b2-regular font-semibold text-text-primary outline-none focus:border-primary-base"
@@ -66,8 +66,8 @@ export default function TransferItems({
               key={itemKey(item)}
               className={`grid items-center gap-3 border-b border-border-subtle py-3 last:border-b-0 ${
                 isTable
-                  ? "grid-cols-[1fr_auto] md:grid-cols-[1fr_80px_80px]"
-                  : "grid-cols-[1fr_auto]"
+                  ? 'grid-cols-[1fr_auto] md:grid-cols-[1fr_80px_80px]'
+                  : 'grid-cols-[1fr_auto]'
               }`}
             >
               <div className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export default function TransferItems({
                 </span>
               </div>
 
-              {status === "received" ? (
+              {status === 'received' ? (
                 <span className="flex items-center gap-1 text-b2-regular font-semibold text-text-primary">
                   <Check
                     size={14}
@@ -89,9 +89,9 @@ export default function TransferItems({
               ) : (
                 <span
                   className={`text-right ${
-                    status === "pending"
-                      ? "text-xl font-bold text-text-primary"
-                      : "text-b2-regular font-semibold text-text-primary"
+                    status === 'pending'
+                      ? 'text-xl font-bold text-text-primary'
+                      : 'text-b2-regular font-semibold text-text-primary'
                   }`}
                 >
                   {item.quantity}

@@ -1,5 +1,6 @@
 import { Outlet, ScrollRestoration, useMatches } from 'react-router';
 import { Seo, type SeoHandle } from '@/components/provider/seo';
+import ScrollToTop from '@/components/ui/scroll-to-top';
 
 const DEFAULT_SEO = {
   title: 'Oja Hub',
@@ -15,6 +16,7 @@ export default function Root() {
       <Seo {...seo} />
       <ScrollRestoration />
       <Outlet />
+      <ScrollToTop />
     </>
   );
 }

@@ -1,11 +1,11 @@
-import { Check, Truck } from "lucide-react";
+import { Check, Truck } from 'lucide-react';
 import type {
   Transfer,
   TransferStatus,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import { formatTransferTime, totalQuantity } from "./transfer-utils";
+} from '@/features/transfers/transfersApi';
+import { formatTransferTime, totalQuantity } from './transfer-utils';
 
-type StepState = "done" | "current" | "upcoming";
+type StepState = 'done' | 'current' | 'upcoming';
 
 interface Step {
   title: string;
@@ -18,52 +18,52 @@ function buildSteps(transfer: Transfer): Step[] {
   const total = totalQuantity(transfer.items);
 
   const requested: Step = {
-    title: "Requested",
+    title: 'Requested',
     detail: `${formatTransferTime(transfer.requestedAt)} · by ${transfer.requestedBy}`,
-    state: "done",
+    state: 'done',
   };
 
   const onTheWay: Step =
-    status === "pending"
+    status === 'pending'
       ? {
-          title: "On the way",
+          title: 'On the way',
           detail: `Tap "Mark as sent" when the goods leave ${transfer.from}`,
-          state: "current",
+          state: 'current',
         }
       : {
-          title: "On the way",
+          title: 'On the way',
           detail: [
             transfer.sentAt ? formatTransferTime(transfer.sentAt) : null,
-            `marked as sent by ${transfer.sentBy ?? "you"}`,
+            `marked as sent by ${transfer.sentBy ?? 'you'}`,
             `${total} removed from ${transfer.from}`,
           ]
             .filter(Boolean)
-            .join(" · "),
-          state: status === "in_transit" ? "current" : "done",
+            .join(' · '),
+          state: status === 'in_transit' ? 'current' : 'done',
         };
 
   const received: Step =
-    status === "received"
+    status === 'received'
       ? {
-          title: "Received",
+          title: 'Received',
           detail: [
             transfer.receivedAt
               ? formatTransferTime(transfer.receivedAt)
               : null,
-            `confirmed by ${transfer.receivedBy ?? "you"}`,
+            `confirmed by ${transfer.receivedBy ?? 'you'}`,
             `added to ${transfer.to}`,
           ]
             .filter(Boolean)
-            .join(" · "),
-          state: "done",
+            .join(' · '),
+          state: 'done',
         }
       : {
-          title: "Received",
+          title: 'Received',
           detail:
-            status === "in_transit"
+            status === 'in_transit'
               ? `Waiting for confirmation at ${transfer.to}`
               : `At ${transfer.to}`,
-          state: "upcoming",
+          state: 'upcoming',
         };
 
   return [requested, onTheWay, received];
@@ -76,7 +76,7 @@ function StepIcon({
   state: StepState;
   status: TransferStatus;
 }) {
-  if (state === "done") {
+  if (state === 'done') {
     return (
       <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary-hover text-text-inverse">
         <Check size={14} aria-hidden="true" />
@@ -84,8 +84,8 @@ function StepIcon({
     );
   }
 
-  if (state === "current") {
-    if (status === "in_transit") {
+  if (state === 'current') {
+    if (status === 'in_transit') {
       return (
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#8A5A2B] text-text-inverse">
           <Truck size={14} aria-hidden="true" />
@@ -134,9 +134,9 @@ export default function TransferTimeline({
                 <span
                   aria-hidden="true"
                   className={`absolute bottom-0 left-[13px] top-7 w-0.5 ${
-                    next.state === "upcoming"
-                      ? "bg-border-default"
-                      : "bg-primary-hover"
+                    next.state === 'upcoming'
+                      ? 'bg-border-default'
+                      : 'bg-primary-hover'
                   }`}
                 />
               )}
@@ -148,9 +148,9 @@ export default function TransferTimeline({
               <div>
                 <p
                   className={`text-b2-regular font-semibold ${
-                    step.state === "upcoming"
-                      ? "text-icon-grey"
-                      : "text-text-primary"
+                    step.state === 'upcoming'
+                      ? 'text-icon-grey'
+                      : 'text-text-primary'
                   }`}
                 >
                   {step.title}
