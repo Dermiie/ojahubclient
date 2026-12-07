@@ -140,7 +140,7 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={isSending}
-                className="mt-auto w-full rounded-full bg-[#2E8B57] py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:mt-[50px] md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
+                className="mt-auto w-full rounded-full bg-primary-base py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:mt-[50px] md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
               >
                 {isSending ? 'Sending code...' : 'Send reset code'}
               </button>

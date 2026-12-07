@@ -1,5 +1,5 @@
 // The fixed bar at the bottom of the screen on mobile with the main button
-import type { StockMode } from "./stock-tabs";
+import type { StockMode } from './stock-tabs';
 
 type Props = {
   mode: StockMode;
@@ -25,7 +25,7 @@ export default function StockBottomBar({
         onClick={onSave}
         disabled={disabled}
         className={`flex w-full items-center justify-center gap-3 rounded-[60px] px-[10px] py-[14px] text-[14px] font-semibold leading-[normal] tracking-[-0.02em] text-white disabled:opacity-50 ${
-          mode === "damaged" ? "bg-[#B42318]" : "bg-[#2E8B57]"
+          mode === 'damaged' ? 'bg-[#B42318]' : 'bg-primary-base'
         }`}
       >
         {label}

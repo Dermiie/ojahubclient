@@ -31,7 +31,7 @@ export default function Transfers() {
 
   return (
     // The dashboard layout already pads the page on desktop, so only mobile adds its own
-    <div className="p-4 md:p-0 md:[zoom:0.8]">
+    <div className="p-4 md:p-0">
       {/* Header: mobile */}
       <div className="flex items-center justify-between md:hidden">
         <div className="flex items-center gap-2">
@@ -72,15 +72,10 @@ export default function Transfers() {
         </Link>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs: mobile only */}
       <div className="mt-4 md:hidden">
         <StockTabs fullWidth />
       </div>
-      {!isEmpty && (
-        <div className="mt-6 hidden md:block">
-          <StockTabs />
-        </div>
-      )}
 
       {/* Messages from the server */}
       {isError && (
@@ -118,7 +113,7 @@ export default function Transfers() {
           </div>
 
           {/* Desktop layout: three columns */}
-          <div className="mt-12 hidden items-start gap-6 md:grid md:grid-cols-3">
+          <div className="mt-12 hidden items-start gap-6 md:grid md:grid-cols-2 xl:grid-cols-3">
             {COLUMNS.map((status) => (
               <TransferColumn
                 key={status}

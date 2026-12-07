@@ -1,6 +1,6 @@
 // The three tabs on top of the stock page: New stock, Fix count and Damaged.
 // Desktop and mobile each have their own bar, only one shows at a time.
-export type StockMode = "new" | "fix" | "damaged";
+export type StockMode = 'new' | 'fix' | 'damaged';
 
 type Props = {
   mode: StockMode;
@@ -8,9 +8,9 @@ type Props = {
 };
 
 const TABS: { id: StockMode; label: string }[] = [
-  { id: "new", label: "New stock" },
-  { id: "fix", label: "Fix count" },
-  { id: "damaged", label: "Damaged" },
+  { id: 'new', label: 'New stock' },
+  { id: 'fix', label: 'Fix count' },
+  { id: 'damaged', label: 'Damaged' },
 ];
 
 // desktop tab widths at the design size, used as shares so the bar also fits smaller windows
@@ -36,7 +36,7 @@ export default function StockTabs({ mode, onModeChange }: Props) {
             onClick={() => onModeChange(tab.id)}
             style={{ flex: `${DESKTOP_WIDTHS[index]} 1 0%` }}
             className={`flex min-w-0 items-center justify-center rounded-[28px] py-5 text-[16px] font-semibold tracking-[-0.02em] whitespace-nowrap ${
-              mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"
+              mode === tab.id ? 'bg-primary-base text-white' : 'text-[#727E79]'
             }`}
           >
             {tab.label}
@@ -53,7 +53,7 @@ export default function StockTabs({ mode, onModeChange }: Props) {
             onClick={() => onModeChange(tab.id)}
             style={{ flex: `${MOBILE_WIDTHS[mode][index]} 1 0%` }}
             className={`flex h-[38px] min-w-0 items-center justify-center rounded-[18px] text-[14px] font-medium leading-[18px] tracking-[-0.02em] whitespace-nowrap ${
-              mode === tab.id ? "bg-[#2E8B57] text-white" : "text-[#727E79]"
+              mode === tab.id ? 'bg-primary-base text-white' : 'text-[#727E79]'
             }`}
           >
             {tab.label}

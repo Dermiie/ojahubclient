@@ -1,43 +1,43 @@
 // The table on the Price profile page: one row for each customer profile.
-import { useState } from "react";
-import pencilIcon from "../assets/icons/pencil.svg";
-import { SAMPLE_PRODUCTS } from "../data/sample-data";
+import { useState } from 'react';
+import pencilIcon from '../assets/icons/pencil.svg';
+import { SAMPLE_PRODUCTS } from '../data/sample-data';
 
 // the same four columns for the header and every row
 const columns =
-  "grid grid-cols-[1fr_153px_209px_145px] items-center border-b-[0.81px] border-[#EEF0EF]";
+  'grid grid-cols-[1fr_153px_209px_145px] items-center border-b-[0.81px] border-[#EEF0EF]';
 
 // the look of the two boxes you type in when a row is being edited
 const inputStyle =
-  "h-[32px] rounded-[10px] border border-[#848E89] px-2 text-right text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary outline-none";
+  'h-[32px] rounded-[10px] border border-[#848E89] px-2 text-right text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary outline-none';
 
 // the three profiles, the look of each little letter box
 const PROFILES = [
   {
-    label: "Retail",
-    letters: "R",
-    note: "Walk-in buyers",
+    label: 'Retail',
+    letters: 'R',
+    note: 'Walk-in buyers',
     isDefault: true,
-    avatar: "bg-[#F5F7F6] text-text-primary",
+    avatar: 'bg-[#F5F7F6] text-text-primary',
   },
   {
-    label: "Semi-wholesale",
-    letters: "SW",
-    note: "Small shops",
+    label: 'Semi-wholesale',
+    letters: 'SW',
+    note: 'Small shops',
     isDefault: false,
-    avatar: "bg-[#E7F3EC] text-[#2E8B57]",
+    avatar: 'bg-[#E7F3EC] text-primary-base',
   },
   {
-    label: "Bulk importer",
-    letters: "BI",
-    note: "Big orders",
+    label: 'Bulk importer',
+    letters: 'BI',
+    note: 'Big orders',
     isDefault: false,
-    avatar: "bg-[#F6ECDF] text-[#6B4426]",
+    avatar: 'bg-[#F6ECDF] text-[#6B4426]',
   },
 ];
 
 // the prices come from Super Wax Ankara for now
-const product = SAMPLE_PRODUCTS.find((item) => item.id === "super-wax-ankara");
+const product = SAMPLE_PRODUCTS.find((item) => item.id === 'super-wax-ankara');
 
 // the price and the minimum for one profile, Retail starts at 1
 const tierFor = (label: string) => {
@@ -55,7 +55,7 @@ const START_VALUES: Record<string, { price: number; minimum: number }> =
   );
 
 // keep only the numbers when someone types
-const onlyDigits = (text: string) => text.replace(/\D/g, "");
+const onlyDigits = (text: string) => text.replace(/\D/g, '');
 
 export default function PriceProfileTable() {
   // the saved price and minimum for each profile
@@ -63,7 +63,7 @@ export default function PriceProfileTable() {
   // which row is being edited, null means none
   const [editing, setEditing] = useState<string | null>(null);
   // what is typed in the boxes right now, not saved yet
-  const [draft, setDraft] = useState({ price: "", minimum: "" });
+  const [draft, setDraft] = useState({ price: '', minimum: '' });
 
   // pencil clicked: open that row and fill the boxes with its numbers
   const startEdit = (label: string) => {
@@ -132,7 +132,7 @@ export default function PriceProfileTable() {
                     </span>
                     {/* the green badge, only on the default profile */}
                     {profile.isDefault && (
-                      <span className="rounded-full bg-[#2E8B57] px-[6.492px] py-[2.435px] text-[11px] font-medium leading-[1.3] tracking-[-0.02em] text-white">
+                      <span className="rounded-full bg-primary-base px-[6.492px] py-[2.435px] text-[11px] font-medium leading-[1.3] tracking-[-0.02em] text-white">
                         Default
                       </span>
                     )}
@@ -173,8 +173,8 @@ export default function PriceProfileTable() {
                   <input
                     value={
                       draft.price
-                        ? Number(draft.price).toLocaleString("en-US")
-                        : ""
+                        ? Number(draft.price).toLocaleString('en-US')
+                        : ''
                     }
                     onChange={(e) =>
                       setDraft({ ...draft, price: onlyDigits(e.target.value) })
@@ -186,7 +186,7 @@ export default function PriceProfileTable() {
                 </div>
               ) : (
                 <span className="px-[9.738px] text-right text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary">
-                  ₦{price.toLocaleString("en-US")}
+                  ₦{price.toLocaleString('en-US')}
                 </span>
               )}
 

@@ -1,10 +1,10 @@
-import { useState } from "react";
-import { Link, useNavigate, useLocation, Navigate } from "react-router";
-import { Eye, EyeOff, ChevronLeft, Check } from "lucide-react";
-import desktopLogo from "@/assets/logo/Logo-forgot password.svg";
-import { parseApiError } from "@/api/api";
-import { useForgotPassword, useResetPassword } from "@/api/auth/authApi";
-import { strongPasswordSchema } from "@/lib/validations";
+import { useState } from 'react';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router';
+import { Eye, EyeOff, ChevronLeft, Check } from 'lucide-react';
+import desktopLogo from '@/assets/logo/Logo-forgot password.svg';
+import { parseApiError } from '@/api/api';
+import { useForgotPassword, useResetPassword } from '@/api/auth/authApi';
+import { strongPasswordSchema } from '@/lib/validations';
 
 export default function SetNewPassword() {
   const navigate = useNavigate();
@@ -16,16 +16,16 @@ export default function SetNewPassword() {
   const otp = routeState?.otp;
 
   // Password fields
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   // Password visibility
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Feedback from the server
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
   const { mutate: resetPassword, isPending: isSaving } = useResetPassword();
   const { mutate: sendNewCode, isPending: isResending } = useForgotPassword();
 
@@ -49,17 +49,17 @@ export default function SetNewPassword() {
     Number(hasNumber) +
     Number(hasSpecial);
   const strengthLabel =
-    strengthScore <= 2 ? "weak" : strengthScore <= 4 ? "fair" : "strong";
+    strengthScore <= 2 ? 'weak' : strengthScore <= 4 ? 'fair' : 'strong';
   // 0 rules = 0 bars, 1-2 rules = 1 bar, then one more bar per rule, 5 rules = 4 bars
   const activeBars =
     strengthScore <= 2 ? Math.min(strengthScore, 1) : strengthScore - 1;
 
   const inputClass =
-    "w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 text-sm outline-none focus:border-[#258B55] focus:ring-1 focus:ring-[#258B55] md:h-[54px] md:rounded-[18px] md:px-5 md:text-[18px]";
+    'w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 text-sm outline-none focus:border-[#258B55] focus:ring-1 focus:ring-[#258B55] md:h-[54px] md:rounded-[18px] md:px-5 md:text-[18px]';
 
   const chipClass = (met: boolean) =>
     `flex items-center gap-[6px] rounded-full px-2 py-1 text-xs md:px-[14px] md:py-[6px] md:text-[15px] md:font-semibold ${
-      met ? "bg-[#E7F3EC] text-[#258B55]" : "bg-gray-100 text-gray-500"
+      met ? 'bg-[#E7F3EC] text-[#258B55]' : 'bg-gray-100 text-gray-500'
     }`;
 
   // Opened directly (no email or code from the verify page): send them back to start
@@ -68,15 +68,15 @@ export default function SetNewPassword() {
   }
 
   const handleSave = () => {
-    setErrorMessage("");
+    setErrorMessage('');
 
     if (!allRequirementsMet) {
-      alert("Please meet all password requirements.");
+      alert('Please meet all password requirements.');
       return;
     }
 
     if (!passwordsMatch) {
-      alert("Your passwords do not match.");
+      alert('Your passwords do not match.');
       return;
     }
 
@@ -92,7 +92,7 @@ export default function SetNewPassword() {
       {
         onSuccess: (message) => {
           setSuccessMessage(message);
-          setTimeout(() => navigate("/auth/login", { replace: true }), 1500);
+          setTimeout(() => navigate('/auth/login', { replace: true }), 1500);
         },
         onError: (error) => {
           const { message, fieldErrors } = parseApiError(error);
@@ -103,7 +103,7 @@ export default function SetNewPassword() {
             (/\b(otp|code)\b/i.test(message) && !/password/i.test(message));
 
           if (isOtpProblem) {
-            navigate("/auth/verify?flow=forgot-password", {
+            navigate('/auth/verify?flow=forgot-password', {
               replace: true,
               state: { email, codeSent: true, errorMessage: message },
             });
@@ -119,13 +119,13 @@ export default function SetNewPassword() {
 
   // Request a fresh code, then go back to the verify page to enter it
   const handleResend = () => {
-    setErrorMessage("");
+    setErrorMessage('');
 
     sendNewCode(
       { email },
       {
         onSuccess: () => {
-          navigate("/auth/verify?flow=forgot-password", {
+          navigate('/auth/verify?flow=forgot-password', {
             replace: true,
             state: { email, codeSent: true },
           });
@@ -153,7 +153,7 @@ export default function SetNewPassword() {
         {/* Desktop back button */}
         <button
           type="button"
-          onClick={() => navigate("/auth/login")}
+          onClick={() => navigate('/auth/login')}
           className="hidden items-center gap-[4px] rounded-full bg-[#E3E7E5] px-[8px] py-[4px] text-[11px] leading-none text-[#1F2A24] md:flex"
         >
           <ChevronLeft size={10} />
@@ -163,7 +163,7 @@ export default function SetNewPassword() {
         {/* Mobile back button */}
         <button
           type="button"
-          onClick={() => navigate("/auth/login")}
+          onClick={() => navigate('/auth/login')}
           className="flex items-center gap-1 text-sm text-[#26332D] md:hidden"
         >
           <ChevronLeft size={18} />
@@ -181,9 +181,9 @@ export default function SetNewPassword() {
             </h1>
 
             <p className="mt-2 text-sm leading-relaxed text-gray-500 md:mt-[6px] md:max-w-[440px] md:text-[15px]">
-              Choose a new password for{" "}
+              Choose a new password for{' '}
               <strong className="text-[#1F2A24]">
-                {email || "your email address"}
+                {email || 'your email address'}
               </strong>
               .
             </p>
@@ -197,12 +197,12 @@ export default function SetNewPassword() {
 
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+                type={showPassword ? 'text' : 'password'}
                 value={newPassword}
                 maxLength={16}
                 onChange={(event) => {
                   setNewPassword(event.target.value);
-                  setErrorMessage("");
+                  setErrorMessage('');
                 }}
                 placeholder="Enter new password"
                 className={inputClass}
@@ -226,7 +226,7 @@ export default function SetNewPassword() {
                   <div
                     key={bar}
                     className={`h-1.5 flex-1 rounded-full md:h-[5px] ${
-                      bar < activeBars ? "bg-[#258B55]" : "bg-[#D6EADF]"
+                      bar < activeBars ? 'bg-[#258B55]' : 'bg-[#D6EADF]'
                     }`}
                   />
                 ))}
@@ -272,7 +272,7 @@ export default function SetNewPassword() {
 
             <div className="relative">
               <input
-                type={showConfirmPassword ? "text" : "password"}
+                type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 placeholder="Type it again"
@@ -319,21 +319,21 @@ export default function SetNewPassword() {
               type="button"
               onClick={handleSave}
               disabled={isSaving || Boolean(successMessage)}
-              className="mt-6 w-full rounded-full bg-[#2E8B57] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1F7548] disabled:cursor-not-allowed disabled:opacity-50 md:mt-0 md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
+              className="mt-6 w-full rounded-full bg-primary-base px-4 py-3 text-sm font-semibold text-white hover:bg-[#1F7548] disabled:cursor-not-allowed disabled:opacity-50 md:mt-0 md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
             >
-              {isSaving ? "Saving..." : "Save new password"}
+              {isSaving ? 'Saving...' : 'Save new password'}
             </button>
 
             {/* Resend code */}
             <p className="mt-4 text-center text-xs text-gray-500 md:mt-6 md:text-[15px]">
-              Didn't get a code?{" "}
+              Didn't get a code?{' '}
               <button
                 type="button"
                 onClick={handleResend}
                 disabled={isResending}
                 className="font-bold text-[#258B55] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {isResending ? "Sending..." : "Resend"}
+                {isResending ? 'Sending...' : 'Resend'}
               </button>
             </p>
           </div>
