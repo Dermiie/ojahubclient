@@ -19,7 +19,10 @@ export default function StockBottomBar({
 }: Props) {
   return (
     // fixed to the bottom, hidden on desktop. md:left-[18%] keeps it off the sidebar
-    <div className="fixed bottom-0 left-0 right-0 z-30 flex flex-col border-t border-[#EEF0EF] bg-white px-[18px] pb-[26px] pt-[14px] md:left-[18%] lg:hidden">
+    <div
+      data-bottom-bar
+      className="fixed bottom-0 left-0 right-0 z-30 flex flex-col border-t border-[#EEF0EF] bg-white px-[18px] pb-[26px] pt-[14px] md:left-[18%] lg:hidden"
+    >
       <button
         type="button"
         onClick={onSave}

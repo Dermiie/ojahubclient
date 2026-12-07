@@ -9,6 +9,7 @@ import googleLogo from '@/assets/logo/google-logo.svg';
 import { normalizePrefixedPhone, registerSchema } from '@/lib/validations';
 import { useRegister, type RegisterInput } from '@/api/auth/authApi';
 import { parseApiError } from '@/api/api';
+import { toast } from '@/lib/toast';
 
 type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -73,6 +74,9 @@ export default function Register() {
       onSuccess: (user) => {
         // User created but NOT logged in: the session starts after the OTP is verified
         console.log(user);
+        toast.success('Account created', {
+          description: `We sent a 6-digit code to ${user.email}.`,
+        });
         navigate('/auth/verify?flow=register', {
           state: { email: user.email, codeSent: true }, // server-normalised (lowercased) email
         });

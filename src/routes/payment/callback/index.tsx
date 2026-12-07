@@ -10,8 +10,9 @@ import { formatDate } from '@/lib/dateAndTime';
 import { formatNaira } from '@/lib/money';
 import { cn } from 'cn';
 import { ArrowRight, Check, X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { toast } from '@/lib/toast';
 
 type ResultVariant = 'success' | 'failed';
 
@@ -40,14 +41,31 @@ export default function PaymentResultPage() {
   // The ref stops React (in development) from sending it twice.
   const hasStartedRef = useRef(false);
 
+  const confirmPayment = useCallback(
+    (paymentReference: string) => {
+      verify(paymentReference, {
+        onSuccess: (confirmed) => {
+          const plan = PLANS.find((item) => item.id === confirmed.plan);
+          toast.success('Payment successful', {
+            description: plan
+              ? `Your ${plan.label} plan is now active.`
+              : 'Your plan is now active.',
+          });
+        },
+      });
+    },
+    [verify],
+  );
+
   useEffect(() => {
     if (!reference || hasStartedRef.current) return;
     hasStartedRef.current = true;
-    verify(reference);
-  }, [reference, verify]);
+    confirmPayment(reference);
+    // verify(reference);
+  }, [reference, confirmPayment]);
 
   function checkAgain() {
-    if (reference) verify(reference);
+    if (reference) confirmPayment(reference);
   }
 
   // No reference: the user opened this page without coming from Paystack

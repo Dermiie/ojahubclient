@@ -1,12 +1,9 @@
-import type {
-  Transfer,
-  TransferItem,
-} from "@/routes/Dashboard/transfers/transfersApi";
+import type { Transfer, TransferItem } from '@/features/transfers/transfersApi';
 
 function clockTime(date: Date): string {
   const hours = date.getHours();
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${hours % 12 || 12}:${minutes}${hours >= 12 ? "pm" : "am"}`;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${hours % 12 || 12}:${minutes}${hours >= 12 ? 'pm' : 'am'}`;
 }
 
 function daysSince(date: Date): number {
@@ -24,11 +21,11 @@ export function formatTransferTime(isoDate: string): string {
 
   let day: string;
   if (daysAgo <= 0) {
-    day = "Today";
+    day = 'Today';
   } else if (daysAgo < 7) {
-    day = date.toLocaleDateString("en-GB", { weekday: "short" });
+    day = date.toLocaleDateString('en-GB', { weekday: 'short' });
   } else {
-    day = date.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
   return `${day} ${clockTime(date)}`;
@@ -42,14 +39,14 @@ export function formatLongTime(isoDate: string): string {
 
   if (daysAgo <= 0) return `today at ${time}`;
   if (daysAgo < 7) {
-    return `on ${date.toLocaleDateString("en-GB", { weekday: "long" })} at ${time}`;
+    return `on ${date.toLocaleDateString('en-GB', { weekday: 'long' })} at ${time}`;
   }
-  return `on ${date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} at ${time}`;
+  return `on ${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} at ${time}`;
 }
 
 // "Super Wax x 40 · Hollandis x 20"
 export function formatItems(items: TransferItem[]): string {
-  return items.map((item) => `${item.name} x ${item.quantity}`).join(" · ");
+  return items.map((item) => `${item.name} x ${item.quantity}`).join(' · ');
 }
 
 export function totalQuantity(items: TransferItem[]): number {

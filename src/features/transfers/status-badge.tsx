@@ -1,23 +1,23 @@
-import type { TransferStatus } from "@/routes/Dashboard/transfers/transfersApi";
+import type { TransferStatus } from '@/features/transfers/transfersApi';
 
 const STATUS_STYLES: Record<
   TransferStatus,
   { label: string; badge: string; dot: string }
 > = {
   pending: {
-    label: "Pending",
-    badge: "text-[#5F6B65]",
-    dot: "bg-[#8A948F]",
+    label: 'Pending',
+    badge: 'text-[#5F6B65]',
+    dot: 'bg-[#8A948F]',
   },
   in_transit: {
-    label: "in transit",
-    badge: "bg-[#8A5A2B] px-2.5 py-1 text-white",
-    dot: "bg-white",
+    label: 'in transit',
+    badge: 'bg-[#8A5A2B] px-2.5 py-1 text-white',
+    dot: 'bg-white',
   },
   received: {
-    label: "Received",
-    badge: "bg-[#D6EEDF] px-2.5 py-1 text-[#258B55]",
-    dot: "bg-[#258B55]",
+    label: 'Received',
+    badge: 'bg-[#D6EEDF] px-2.5 py-1 text-[#258B55]',
+    dot: 'bg-[#258B55]',
   },
 };
 
@@ -29,7 +29,7 @@ interface StatusBadgeProps {
 
 export default function StatusBadge({
   status,
-  className = "",
+  className = '',
 }: StatusBadgeProps) {
   const style = STATUS_STYLES[status];
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -11,12 +11,12 @@ import {
   Trash2,
   Warehouse,
   X,
-} from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
+} from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router';
 
-import ChooseCustomerDialog from "../choosecustomer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import ChooseCustomerDialog from '../choosecustomer';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 interface InvoiceLine {
   name: string;
@@ -42,64 +42,64 @@ interface SampleProduct {
   color: string;
 }
 
-const DRAFT_KEY = "ojahub-invoice-draft";
+const DRAFT_KEY = 'ojahub-invoice-draft';
 
 const formatNaira = (amount: number) =>
-  `₦${amount.toLocaleString("en-NG", {
+  `₦${amount.toLocaleString('en-NG', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
 
 const initialProducts: SampleProduct[] = [
   {
-    id: "P001",
-    name: "Super Wax Ankara",
+    id: 'P001',
+    name: 'Super Wax Ankara',
     stock: 85,
-    warehouse: "Maza Maza Warehouse",
+    warehouse: 'Maza Maza Warehouse',
     price: 6000,
     bulk: true,
-    emoji: "🧵",
-    color: "#F2E5D8",
+    emoji: '🧵',
+    color: '#F2E5D8',
   },
   {
-    id: "P002",
-    name: "Hollandais Wax Print",
+    id: 'P002',
+    name: 'Hollandais Wax Print',
     stock: 40,
-    warehouse: "Maza Maza Warehouse",
+    warehouse: 'Maza Maza Warehouse',
     price: 10000,
     bulk: true,
-    emoji: "🪡",
-    color: "#F5E5E7",
+    emoji: '🪡',
+    color: '#F5E5E7',
   },
   {
-    id: "P003",
-    name: "Swiss Voile Lace",
+    id: 'P003',
+    name: 'Swiss Voile Lace',
     stock: 64,
-    warehouse: "Maza Maza Warehouse",
+    warehouse: 'Maza Maza Warehouse',
     price: 6500,
     bulk: false,
-    emoji: "🧶",
-    color: "#E5EDF3",
+    emoji: '🧶',
+    color: '#E5EDF3',
   },
   {
-    id: "P004",
-    name: "George Wrapper",
+    id: 'P004',
+    name: 'George Wrapper',
     stock: 0,
-    warehouse: "Maza Maza Warehouse",
+    warehouse: 'Maza Maza Warehouse',
     price: 25000,
     bulk: false,
-    emoji: "👘",
-    color: "#EAE9DB",
+    emoji: '👘',
+    color: '#EAE9DB',
   },
   {
-    id: "P005",
-    name: "Aso-oke Bundle",
+    id: 'P005',
+    name: 'Aso-oke Bundle',
     stock: 12,
-    warehouse: "Maza Maza Warehouse",
+    warehouse: 'Maza Maza Warehouse',
     price: 38000,
     bulk: false,
-    emoji: "🧣",
-    color: "#E8E5F2",
+    emoji: '🧣',
+    color: '#E8E5F2',
   },
 ];
 
@@ -115,13 +115,13 @@ interface AddItemModalProps {
 
 function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
   const [products, setProducts] = useState(initialProducts);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
 
-  const [newName, setNewName] = useState("");
-  const [newPrice, setNewPrice] = useState("");
-  const [newStock, setNewStock] = useState("1");
-  const [error, setError] = useState("");
+  const [newName, setNewName] = useState('');
+  const [newPrice, setNewPrice] = useState('');
+  const [newStock, setNewStock] = useState('1');
+  const [error, setError] = useState('');
 
   const filteredProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -156,17 +156,17 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
     const stock = Number(newStock);
 
     if (!name) {
-      setError("Enter a product name.");
+      setError('Enter a product name.');
       return;
     }
 
     if (!newPrice || !Number.isFinite(price) || price <= 0) {
-      setError("Enter a valid selling price.");
+      setError('Enter a valid selling price.');
       return;
     }
 
     if (!Number.isInteger(stock) || stock < 0) {
-      setError("Enter a valid stock quantity.");
+      setError('Enter a valid stock quantity.');
       return;
     }
 
@@ -175,7 +175,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
         (product) => product.name.trim().toLowerCase() === name.toLowerCase(),
       )
     ) {
-      setError("A product with this name already exists.");
+      setError('A product with this name already exists.');
       return;
     }
 
@@ -183,11 +183,11 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
       id: `P-${Date.now()}`,
       name,
       stock,
-      warehouse: "Maza Maza Warehouse",
+      warehouse: 'Maza Maza Warehouse',
       price,
       bulk: false,
-      emoji: "📦",
-      color: "#E8F1E9",
+      emoji: '📦',
+      color: '#E8F1E9',
     };
 
     setProducts((current) => [...current, product]);
@@ -200,22 +200,22 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
       });
     }
 
-    setNewName("");
-    setNewPrice("");
-    setNewStock("1");
-    setError("");
+    setNewName('');
+    setNewPrice('');
+    setNewStock('1');
+    setError('');
     setShowCreateForm(false);
   };
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === 'Escape') onClose();
     };
 
-    window.addEventListener("keydown", handleEscape);
+    window.addEventListener('keydown', handleEscape);
 
     return () => {
-      window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener('keydown', handleEscape);
     };
   }, [onClose]);
 
@@ -238,7 +238,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
               id="add-item-title"
               className="text-xl font-bold text-text-primary sm:text-2xl"
             >
-              {showCreateForm ? "Create new product" : "Add item"}
+              {showCreateForm ? 'Create new product' : 'Add item'}
             </h2>
 
             <p className="mt-1.5 text-sm text-text-secondary">
@@ -268,7 +268,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                   value={newName}
                   onChange={(event) => {
                     setNewName(event.target.value);
-                    setError("");
+                    setError('');
                   }}
                   placeholder="Enter product name"
                   className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition placeholder:text-text-tertiary focus:border-primary-base"
@@ -286,7 +286,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                   value={newPrice}
                   onChange={(event) => {
                     setNewPrice(event.target.value);
-                    setError("");
+                    setError('');
                   }}
                   placeholder="Enter selling price"
                   className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition placeholder:text-text-tertiary focus:border-primary-base"
@@ -304,7 +304,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                   value={newStock}
                   onChange={(event) => {
                     setNewStock(event.target.value);
-                    setError("");
+                    setError('');
                   }}
                   className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition focus:border-primary-base"
                 />
@@ -324,7 +324,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                   type="button"
                   onClick={() => {
                     setShowCreateForm(false);
-                    setError("");
+                    setError('');
                   }}
                   className="h-12 flex-1 rounded-full border border-primary-base bg-background-main text-sm font-semibold text-primary-base transition hover:bg-primary-subtle"
                 >
@@ -362,7 +362,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                 {search && (
                   <button
                     type="button"
-                    onClick={() => setSearch("")}
+                    onClick={() => setSearch('')}
                     aria-label="Clear search"
                     className="text-primary-base"
                   >
@@ -461,7 +461,7 @@ function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
                 type="button"
                 onClick={() => {
                   setShowCreateForm(true);
-                  setError("");
+                  setError('');
                 }}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-dashed border-primary-base text-sm font-semibold text-primary-base transition hover:bg-primary-subtle"
               >
@@ -484,17 +484,17 @@ export default function NewInvoicePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isDevRoute = location.pathname.startsWith("/__dev");
+  const isDevRoute = location.pathname.startsWith('/__dev');
 
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [lines, setLines] = useState<InvoiceLine[]>([]);
 
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [customerExpanded, setCustomerExpanded] = useState(false);
   const [warehouseExpanded, setWarehouseExpanded] = useState(false);
 
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [restored, setRestored] = useState(false);
 
@@ -505,12 +505,12 @@ export default function NewInvoicePage() {
       if (storedDraft) {
         const draft = JSON.parse(storedDraft) as InvoiceDraft;
 
-        setCustomerName(draft.customerName ?? "");
-        setCustomerPhone(draft.customerPhone ?? "");
+        setCustomerName(draft.customerName ?? '');
+        setCustomerPhone(draft.customerPhone ?? '');
         setLines(Array.isArray(draft.lines) ? draft.lines : []);
       }
     } catch (err) {
-      console.error("Unable to restore invoice draft:", err);
+      console.error('Unable to restore invoice draft:', err);
     } finally {
       setRestored(true);
     }
@@ -526,10 +526,10 @@ export default function NewInvoicePage() {
     [lines],
   );
 
-  const today = new Date().toLocaleDateString("en-NG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
+  const today = new Date().toLocaleDateString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
   });
 
   // Generate initials from the first two words of the customer name.
@@ -539,7 +539,7 @@ export default function NewInvoicePage() {
     .filter(Boolean)
     .slice(0, 2)
     .map((word) => word.charAt(0).toUpperCase())
-    .join("");
+    .join('');
 
   const addProductToInvoice = (newLine: InvoiceLine) => {
     setLines((current) => {
@@ -559,7 +559,7 @@ export default function NewInvoicePage() {
       return [...current, newLine];
     });
 
-    setError("");
+    setError('');
     setSaved(false);
   };
 
@@ -601,12 +601,12 @@ export default function NewInvoicePage() {
 
   const validateInvoice = () => {
     if (!customerName.trim()) {
-      setError("Please choose a customer before continuing.");
+      setError('Please choose a customer before continuing.');
       return false;
     }
 
     if (lines.length === 0) {
-      setError("Please add at least one product to your invoice.");
+      setError('Please add at least one product to your invoice.');
       return false;
     }
 
@@ -619,11 +619,11 @@ export default function NewInvoicePage() {
     try {
       updateDraft();
       setSaved(true);
-      setError("");
+      setError('');
       return true;
     } catch (err) {
-      console.error("Unable to save invoice draft:", err);
-      setError("Unable to save your invoice. Please try again.");
+      console.error('Unable to save invoice draft:', err);
+      setError('Unable to save your invoice. Please try again.');
       return false;
     }
   };
@@ -631,11 +631,11 @@ export default function NewInvoicePage() {
   const reviewInvoice = () => {
     if (!saveDraft()) return;
 
-    navigate(isDevRoute ? "/__dev/review-invoice" : "/invoices/new/review");
+    navigate(isDevRoute ? '/__dev/review-invoice' : '/invoices/new/review');
   };
 
   const goBack = () => {
-    navigate(isDevRoute ? "/__dev/invoice-preview" : "/invoices");
+    navigate(isDevRoute ? '/__dev/invoice-preview' : '/invoices');
   };
 
   if (!restored) {
@@ -713,7 +713,7 @@ export default function NewInvoicePage() {
                       onChange={(name) => {
                         setCustomerName(name);
                         setSaved(false);
-                        setError("");
+                        setError('');
                       }}
                     />
                   </div>
@@ -723,8 +723,8 @@ export default function NewInvoicePage() {
                     onClick={() => setCustomerExpanded((current) => !current)}
                     aria-label={
                       customerExpanded
-                        ? "Hide customer details"
-                        : "Show customer details"
+                        ? 'Hide customer details'
+                        : 'Show customer details'
                     }
                     aria-expanded={customerExpanded}
                     className="absolute right-1 top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-lg text-text-inverse transition hover:bg-text-inverse/10"
@@ -732,7 +732,7 @@ export default function NewInvoicePage() {
                     <ChevronDown
                       size={17}
                       className={`transition-transform ${
-                        customerExpanded ? "rotate-180" : ""
+                        customerExpanded ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
@@ -795,7 +795,7 @@ export default function NewInvoicePage() {
                   <ChevronDown
                     size={17}
                     className={`shrink-0 text-text-secondary transition-transform ${
-                      warehouseExpanded ? "rotate-180" : ""
+                      warehouseExpanded ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
@@ -1014,8 +1014,8 @@ export default function NewInvoicePage() {
                 <div className="space-y-3 rounded-lg border border-border-subtle bg-background-main p-3">
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-text-secondary">
-                      Items ({totalQuantity}{" "}
-                      {totalQuantity === 1 ? "bundle" : "bundles"})
+                      Items ({totalQuantity}{' '}
+                      {totalQuantity === 1 ? 'bundle' : 'bundles'})
                     </span>
 
                     <span className="text-sm font-semibold text-text-primary">
@@ -1077,16 +1077,16 @@ export default function NewInvoicePage() {
                 {/* Customer identity */}
                 <div className="flex min-w-0 items-center gap-3 border-b border-border-subtle pb-3">
                   <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-secondary-base text-sm font-bold text-text-inverse">
-                    {customerInitials || "CU"}
+                    {customerInitials || 'CU'}
                   </span>
 
                   <div className="min-w-0">
                     <p className="break-words text-sm font-bold text-text-primary">
-                      {customerName || "Customer name"}
+                      {customerName || 'Customer name'}
                     </p>
 
                     <p className="mt-1 break-all text-xs text-text-secondary">
-                      {customerPhone || "Customer phone number"}
+                      {customerPhone || 'Customer phone number'}
                     </p>
                   </div>
                 </div>
@@ -1105,9 +1105,9 @@ export default function NewInvoicePage() {
 
                 {/* Bill to customer */}
                 <p className="break-words text-sm text-text-secondary">
-                  Bill to{" "}
+                  Bill to{' '}
                   <span className="font-semibold text-text-primary">
-                    {customerName || "Customer name"}
+                    {customerName || 'Customer name'}
                   </span>
                 </p>
 
@@ -1177,7 +1177,10 @@ export default function NewInvoicePage() {
         </div>
 
         {/* Mobile actions only */}
-        <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-border-subtle bg-background-main p-3.5 lg:hidden">
+        <div
+          data-bottom-bar
+          className="fixed bottom-0 left-0 right-0 z-30 border-t border-border-subtle bg-background-main p-3.5 lg:hidden"
+        >
           <div className="mx-auto flex max-w-[1440px] flex-col gap-2">
             <Button
               type="button"
