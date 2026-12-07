@@ -229,7 +229,11 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
 );
 
 // Stock navigation tabs
-const TABS = ["Products", "Locations", "Transfers"];
+const TABS = [
+  { label: "Products", path: "/products" },
+  { label: "Locations", path: "/locations" },
+  { label: "Transfers", path: "/transfers" },
+];
 
 // Locations page
 const Locations = () => {
@@ -254,7 +258,7 @@ const Locations = () => {
             variant="default"
             className="rounded-md p-4 bg-[#FAF4ED] text-secondary-base hover:bg-[#FAF4E0] hover:text-secondary-base"
             onClick={() => {
-              navigate("../transfers/index.tsx");
+              navigate("/transfers");
             }}
           >
             <img src={moveTruckLogo} alt="" className="h-4 w-4"  />
@@ -284,19 +288,20 @@ const Locations = () => {
         className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto lg:hidden h-12"
       >
         {TABS.map((tab) => (
-          <button
-            key={tab}
-            role="tab"
-            aria-selected={tab === activeTab}
-            className={`flex-1 rounded-full h-10  py-2 text-xs sm:flex-none sm:px-6 ${
-              tab === activeTab
-                ? "bg-primary-base font-semibold text-white"
-                : "text-text-secondary"
-            }`}
-          >
-            {tab}
-          </button>
-        ))}
+  <button
+    key={tab.label}
+    role="tab"
+    aria-selected={tab.label === activeTab}
+    onClick={() => navigate(tab.path)}
+    className={`flex-1 rounded-full h-10 py-2 text-xs sm:flex-none sm:px-6 ${
+      tab.label === activeTab
+        ? "bg-primary-base font-semibold text-white"
+        : "text-text-secondary"
+    }`}
+  >
+    {tab.label}
+  </button>
+))}
       </div>
 
       {/* Locations content */}
