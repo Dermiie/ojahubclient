@@ -1,11 +1,11 @@
-import { Plus, Store, Warehouse } from "lucide-react";
-import { useNavigate } from "react-router";
-import { Button } from "@/components/ui/button";
-import moveTruckLogo from "@/assets/locations/moveTruck logo.svg";
-import emptyStateLogo from "@/assets/locations/EmptyStateLogo.svg";
+import { Plus, Store, Warehouse } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { Button } from '@/components/ui/button';
+import moveTruckLogo from '@/assets/locations/moveTruck logo.svg';
+import emptyStateLogo from '@/assets/locations/EmptyStateLogo.svg';
 
 // Location type
-type LocationType = "shop" | "warehouse";
+type LocationType = 'shop' | 'warehouse';
 
 // Location data
 interface StockLocation {
@@ -89,29 +89,25 @@ const LocationCard = ({
   onClick: () => void;
 }) => {
   const isMain = location.isMain;
-  const isWarehouse = location.type === "warehouse";
+  const isWarehouse = location.type === 'warehouse';
 
   const Icon = isWarehouse ? Warehouse : Store;
 
   const cardStyle = isMain
-    ? "bg-[#14472B] text-white"
+    ? 'bg-[#14472B] text-white'
     : isWarehouse
-      ? "bg-[#F8EEE2] text-text-primary"
-      : "border border-black/10 bg-white text-text-primary";
+      ? 'bg-[#F8EEE2] text-text-primary'
+      : 'border border-black/10 bg-white text-text-primary';
 
   const badgeStyle = isMain
-    ? "bg-white/15 text-white"
+    ? 'bg-white/15 text-white'
     : isWarehouse
-      ? "bg-white text-[#8A5A2B]"
-      : "bg-primary-subtle text-primary-base";
+      ? 'bg-white text-[#8A5A2B]'
+      : 'bg-primary-subtle text-primary-base';
 
-  const mutedStyle = isMain
-    ? "text-white/70"
-    : "text-text-secondary";
+  const mutedStyle = isMain ? 'text-white/70' : 'text-text-secondary';
 
-  const dividerStyle = isMain
-    ? "border-white/15"
-    : "border-black/10";
+  const dividerStyle = isMain ? 'border-white/15' : 'border-black/10';
 
   return (
     <article
@@ -119,7 +115,7 @@ const LocationCard = ({
       tabIndex={0}
       onClick={onClick}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           onClick();
         }
@@ -138,7 +134,9 @@ const LocationCard = ({
 
       <div className="relative">
         <div className="flex items-start justify-between">
-          <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${badgeStyle}`}>
+          <span
+            className={`flex h-9 w-9 items-center justify-center rounded-lg ${badgeStyle}`}
+          >
             <Icon size={18} />
           </span>
 
@@ -153,14 +151,24 @@ const LocationCard = ({
           <h2 className="text-base font-bold">{location.name}</h2>
 
           <p className={`text-xs ${mutedStyle}`}>
-            {isWarehouse ? "Warehouse" : "Shop"} · {location.address}
+            {isWarehouse ? 'Warehouse' : 'Shop'} · {location.address}
           </p>
         </div>
 
-        <div className={`mt-4 grid grid-cols-3 gap-2 border-t pt-3 ${dividerStyle}`}>
+        <div
+          className={`mt-4 grid grid-cols-3 gap-2 border-t pt-3 ${dividerStyle}`}
+        >
           <Stat value={location.items} label="items" muted={mutedStyle} />
-          <Stat value={formatNaira(location.value)} label="value" muted={mutedStyle} />
-          <Stat value={location.runningLow} label="running low" muted={mutedStyle} />
+          <Stat
+            value={formatNaira(location.value)}
+            label="value"
+            muted={mutedStyle}
+          />
+          <Stat
+            value={location.runningLow}
+            label="running low"
+            muted={mutedStyle}
+          />
         </div>
       </div>
     </article>
@@ -201,7 +209,7 @@ const AddLocationCard = ({ onClick }: { onClick: () => void }) => (
 
 // Empty state: bordered card on desktop, borderless on mobile
 const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
-  <section className="flex flex-col items-center justify-center px-4 py-10 text-center h-87 sm:rounded-3xl sm:border sm:border-border-default sm:py-16">
+  <section className="flex flex-col items-center justify-center px-4 py-10 text-center h-87 sm:rounded-3xl sm:border sm:border-border-default sm:py-24">
     <img
       src={emptyStateLogo}
       alt=""
@@ -217,13 +225,11 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
     </h2>
 
     <p className="mt-2 max-w-[340px] text-sm leading-6 text-text-secondary sm:max-w-[420px]">
-      Add your warehouse or another stall to track stock in each place and move goods between them.
+      Add your warehouse or another stall to track stock in each place and move
+      goods between them.
     </p>
 
-    <Button
-      onClick={onClick}
-      className="my-5 h-10 rounded-full px-5 text-sm"
-    >
+    <Button onClick={onClick} className="my-5 h-10 rounded-full px-5 text-sm">
       <Plus size={16} />
       Add location
     </Button>
@@ -231,15 +237,15 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
 );
 
 // Stock navigation tabs
-const TABS = ["Products", "Locations", "Transfers"];
+const TABS = ['Products', 'Locations', 'Transfers'];
 
 // Locations page
 const Locations = () => {
   const navigate = useNavigate();
-  const activeTab = "Locations";
+  const activeTab = 'Locations';
 
   const handleAddLocation = () => {
-    navigate("/locations/new");
+    navigate('/locations/new');
   };
 
   return (
@@ -280,7 +286,7 @@ const Locations = () => {
       <div
         role="tablist"
         aria-label="Stock sections"
-        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto"
+        className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto lg:hidden"
       >
         {TABS.map((tab) => (
           <button
@@ -289,8 +295,8 @@ const Locations = () => {
             aria-selected={tab === activeTab}
             className={`flex-1 rounded-full py-2 text-xs sm:flex-none sm:px-6 ${
               tab === activeTab
-                ? "bg-primary-base font-semibold text-white"
-                : "text-text-secondary"
+                ? 'bg-primary-base font-semibold text-white'
+                : 'text-text-secondary'
             }`}
           >
             {tab}

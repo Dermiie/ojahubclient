@@ -294,7 +294,7 @@ const routes: RouteObject[] = [
                 path: 'locations',
                 lazy: async () => {
                   const { default: Component } =
-                    await import('../features/locations');
+                    await import('./Dashboard/locations');
                   return { Component };
                 },
               },
