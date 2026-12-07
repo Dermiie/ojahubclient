@@ -1,9 +1,9 @@
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, X } from 'lucide-react';
 import {
   DEFAULT_UNIT,
   type LocationProduct,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import ProductThumb from "./product-thumb";
+} from '@/features/transfers/transfersApi';
+import ProductThumb from './product-thumb';
 
 export interface MoveItem {
   product: LocationProduct;
@@ -39,7 +39,7 @@ function QuantityStepper({ name, value, max, onChange }: QuantityStepperProps) {
         inputMode="numeric"
         value={value}
         onChange={(event) => {
-          const typed = Number(event.target.value.replace(/\D/g, ""));
+          const typed = Number(event.target.value.replace(/\D/g, ''));
           onChange(Math.min(Math.max(typed || 1, 1), max));
         }}
         className="w-14 bg-transparent text-center text-b2-regular font-bold text-text-primary outline-none md:w-10"
@@ -97,8 +97,8 @@ export default function MoveStockItems({
         {items.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-border-default px-4 py-8 text-center text-b2-regular text-text-secondary md:border-0">
             {canAdd
-              ? "No products yet. Tap Add product to choose what to move."
-              : "Choose where you are moving from, then add products."}
+              ? 'No products yet. Tap Add product to choose what to move.'
+              : 'Choose where you are moving from, then add products.'}
           </p>
         ) : (
           <>
@@ -212,7 +212,7 @@ export default function MoveStockItems({
         className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#A8B0AB] py-3 text-b2-regular font-semibold text-text-primary disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
       >
         <Plus size={16} aria-hidden="true" />
-        {items.length === 0 ? "Add product" : "Add another product"}
+        {items.length === 0 ? 'Add product' : 'Add another product'}
       </button>
     </section>
   );

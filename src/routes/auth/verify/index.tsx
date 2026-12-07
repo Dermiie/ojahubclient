@@ -10,6 +10,7 @@ import {
   useResendOtp,
   useVerifyEmail,
 } from '@/api/auth/authApi';
+import { toast } from '@/lib/toast';
 
 // The backend only allows a new code every 60 seconds
 const RESEND_WAIT_SECONDS = 60;
@@ -110,6 +111,11 @@ export default function Verify() {
         // A new account has no business yet, so it goes to onboarding.
         onSuccess: (user) => {
           const nextPage = user.businessId ? '/' : '/onboarding/step-one';
+          toast.success('Email verified', {
+            description: user.businessId
+              ? 'Welcome back to OjaHub.'
+              : "Let's set up your business.",
+          });
           navigate(nextPage, { replace: true });
         },
         onError: (error) => {

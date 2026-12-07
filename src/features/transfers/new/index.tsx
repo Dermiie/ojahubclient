@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { ArrowRight, ChevronLeft, Info } from "lucide-react";
-import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { parseApiError } from "@/api/api";
+import { useState } from 'react';
+import { ArrowRight, ChevronLeft, Info } from 'lucide-react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router';
+import { parseApiError } from '@/api/api';
 import {
   DEFAULT_UNIT,
   useCreateTransfer,
@@ -11,12 +11,12 @@ import {
   useUpdateTransfer,
   type LocationProduct,
   type Transfer,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import AddProductDialog from "@/routes/Dashboard/transfers/new/add-product-dialog";
-import LocationBar from "@/routes/Dashboard/transfers/new/location-bar";
+} from '@/features/transfers/transfersApi';
+import AddProductDialog from '@/features/transfers/new/add-product-dialog';
+import LocationBar from '@/features/transfers/new/location-bar';
 import MoveStockItems, {
   type MoveItem,
-} from "@/routes/Dashboard/transfers/new/move-stock-items";
+} from '@/features/transfers/new/move-stock-items';
 
 interface SelectedItem {
   productId: string;
@@ -44,9 +44,9 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
   const create = useCreateTransfer();
   const update = useUpdateTransfer();
 
-  const fromName = locations.find((l) => l.id === fromId)?.name ?? "the source";
+  const fromName = locations.find((l) => l.id === fromId)?.name ?? 'the source';
   const toName =
-    locations.find((l) => l.id === toId)?.name ?? "the destination";
+    locations.find((l) => l.id === toId)?.name ?? 'the destination';
 
   // Join the chosen quantities with the product details from the From location
   const items: MoveItem[] = selected.flatMap((entry) => {
@@ -57,7 +57,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
 
   // "60 bundles" when every product is counted in bundles; "60 items" for a mix
   const units = new Set(items.map((item) => item.product.unit ?? DEFAULT_UNIT));
-  const unitLabel = units.size > 1 ? "items" : ([...units][0] ?? DEFAULT_UNIT);
+  const unitLabel = units.size > 1 ? 'items' : ([...units][0] ?? DEFAULT_UNIT);
 
   const isBusy = create.isPending || update.isPending;
   const sendingNow = create.isPending
@@ -69,7 +69,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
 
   const saveFailed = create.isError || update.isError;
   const saveError = create.isError ? create.error : update.error;
-  const title = initial ? "Edit transfer" : "Move stock";
+  const title = initial ? 'Edit transfer' : 'Move stock';
 
   // Products and quantities depend on the From location, so changing it starts the list again
   const changeFrom = (id: string) => {
@@ -153,8 +153,8 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
           className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-b2-regular text-red-700"
         >
           {initial
-            ? "Could not save your changes."
-            : "Could not create this transfer."}{" "}
+            ? 'Could not save your changes.'
+            : 'Could not create this transfer.'}{' '}
           {parseApiError(saveError).message}
         </p>
       )}
@@ -200,8 +200,8 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
           <p className="text-b3-regular text-white/70">Summary</p>
           <p className="mt-3 text-4xl font-bold">{total}</p>
           <p className="text-b3-regular text-white/70">
-            {unitLabel} · {items.length}{" "}
-            {items.length === 1 ? "product" : "products"}
+            {unitLabel} · {items.length}{' '}
+            {items.length === 1 ? 'product' : 'products'}
           </p>
 
           <div className="mt-4 space-y-2 rounded-xl bg-white/10 p-3 text-b3-regular leading-relaxed">
@@ -213,7 +213,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
               &quot;Mark as sent&quot;.
             </p>
             <p>
-              <strong>When it arrives:</strong> {total} are added to {toName}{" "}
+              <strong>When it arrives:</strong> {total} are added to {toName}{' '}
               after you confirm.
             </p>
           </div>
@@ -225,7 +225,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-background-main py-2.5 text-b2-regular font-semibold text-[#14452F] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSending ? (
-              "Sending..."
+              'Sending...'
             ) : (
               <>
                 Send now <ArrowRight size={14} aria-hidden="true" />
@@ -238,7 +238,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
             disabled={!canSubmit}
             className="mt-2 w-full rounded-full border border-white/50 py-2.5 text-b2-regular font-semibold text-text-inverse disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Save for later"}
+            {isSaving ? 'Saving...' : 'Save for later'}
           </button>
         </aside>
       </div>
@@ -248,7 +248,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
         <p className="flex gap-2 rounded-2xl bg-background-card p-3 text-b3-regular leading-relaxed text-icon-grey">
           <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
-            Stock leaves {fromName} as soon as you send. It&apos;s added to{" "}
+            Stock leaves {fromName} as soon as you send. It&apos;s added to{' '}
             {toName} only when someone confirms it arrived.
           </span>
         </p>
@@ -267,7 +267,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
             disabled={!canSubmit}
             className="rounded-full bg-primary-base py-3 text-b2-regular font-semibold text-text-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSending ? "Sending..." : "Send now"}
+            {isSending ? 'Sending...' : 'Send now'}
           </button>
           <button
             type="button"
@@ -275,7 +275,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
             disabled={!canSubmit}
             className="rounded-full border border-primary-base bg-background-main py-3 text-b2-regular font-semibold text-primary-base disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : "Save for later"}
+            {isSaving ? 'Saving...' : 'Save for later'}
           </button>
         </div>
       </div>
@@ -325,7 +325,7 @@ export default function MoveStock() {
   }
 
   // Only a transfer that has not been sent can be edited
-  if (transfer.status !== "pending") {
+  if (transfer.status !== 'pending') {
     return <Navigate to={`/transfers/${transfer.id}`} replace />;
   }
 
