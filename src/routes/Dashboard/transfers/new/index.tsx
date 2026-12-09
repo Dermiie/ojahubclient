@@ -128,7 +128,7 @@ function MoveStockForm({ initial }: { initial?: Transfer }) {
   };
 
   return (
-    <div className="p-4 md:p-0 md:[zoom:0.8]">
+    <div className="p-4 md:p-0">
       {/* Header */}
       <div className="flex items-center gap-3">
         <Link
@@ -301,7 +301,7 @@ export default function MoveStock() {
 
   if (isPending) {
     return (
-      <div className="p-4 md:p-0 md:[zoom:0.8]">
+      <div className="p-4 md:p-0">
         <div className="h-10 w-48 animate-pulse rounded-lg bg-background-card" />
         <div className="mt-5 h-40 animate-pulse rounded-2xl bg-background-card" />
       </div>
