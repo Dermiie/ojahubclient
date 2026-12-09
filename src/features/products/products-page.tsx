@@ -88,9 +88,12 @@ export default function ProductsPage() {
   return (
     <div className="flex flex-col lg:gap-[26px]">
       {/* header and tabs: 15px apart on mobile */}
+      {/* header and tabs: 15px apart on mobile, the tabs only show on mobile */}
       <div className="flex flex-col gap-[15px] lg:gap-[18px]">
         <ProductsHeader />
-        <ProductsTabs />
+        <div className="lg:hidden">
+          <ProductsTabs />
+        </div>
       </div>
       {/* each part has its own space above it on mobile */}
       <div className="mt-[19.73px] lg:mt-0">
