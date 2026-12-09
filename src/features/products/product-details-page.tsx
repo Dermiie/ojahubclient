@@ -5,20 +5,29 @@ import ProductPhotoCard from "./components/product-photo-card";
 import ProductPricesCard from "./components/product-prices-card";
 import ProductStockCard from "./components/product-stock-card";
 import ProductSoldChart from "./components/product-sold-chart";
-import { SAMPLE_PRODUCTS } from "./data/sample-data";
 import ProductBottomBar from "./components/product-bottom-bar";
+import { parseApiError } from "@/api/api";
+import { useProduct } from "./productsApi";
 
 export default function ProductDetailsPage() {
   // the id from the link, like /products/1
   const { productId } = useParams();
-  // the product that has this id
-  const product = SAMPLE_PRODUCTS.find((item) => item.id === productId);
+  // ask the API for the product that has this id
+  const { data: product, isLoading, isError, error } = useProduct(productId);
 
-  // if there is no product with that id
-  if (!product) {
+  // still waiting for the server
+  if (isLoading) {
+    return <p className="text-text-secondary">Loading product...</p>;
+  }
+
+  // the server said no (the message is shown), or there is no product with that id
+  if (isError || !product) {
+    const message = isError
+      ? parseApiError(error).message
+      : "Product not found.";
     return (
       <div className="flex flex-col items-start gap-3">
-        <p className="text-text-secondary">Product not found.</p>
+        <p className="text-text-secondary">{message}</p>
         <Link to="/products" className="text-primary-base">
           Back to products
         </Link>
