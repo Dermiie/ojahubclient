@@ -6,7 +6,7 @@ import type { Product, Unit } from "./types";
 
 // true = use fake products for testing, false = ask the real server
 // turn it off when the product routes are live
-const USE_MOCK = false;
+const USE_MOCK = true;
 
 // ---------- Types (from the Product API doc) ----------
 

@@ -18,7 +18,7 @@ import AddProductBottomBar from "./components/add-product-bottom-bar";
 const EMPTY_PRICES: Prices = { retail: "", semiWholesale: "", bulk: "" };
 
 // the error message for each box that has a problem, empty means no problem
-type Errors = { name?: string; retail?: string };
+type Errors = { name?: string; category?: string; retail?: string };
 
 export default function AddProductPage() {
   const navigate = useNavigate();
@@ -54,6 +54,12 @@ export default function AddProductPage() {
     if (value.trim() !== "") {
       setErrors((current) => ({ ...current, name: undefined }));
     }
+  };
+
+  // change the category, and clear its error as soon as one is picked
+  const changeCategory = (value: string) => {
+    setCategory(value);
+    setErrors((current) => ({ ...current, category: undefined }));
   };
 
   // change one of the three prices
@@ -100,10 +106,13 @@ export default function AddProductPage() {
 
   // collect everything, returns true if it was ready to save
   const collectProduct = () => {
-    // the name and the retail price are needed, note down what is wrong
+    // the name, the category and the retail price are needed, note down what is wrong
     const newErrors: Errors = {};
     if (name.trim() === "") {
       newErrors.name = "Enter the product name";
+    }
+    if (category === "") {
+      newErrors.category = "Choose a category";
     }
     if (!(Number(prices.retail.replace(/,/g, "")) > 0)) {
       newErrors.retail = "Enter a retail price above ₦0";
@@ -156,7 +165,8 @@ export default function AddProductPage() {
             soldBy={soldBy}
             onSoldByChange={setSoldBy}
             category={category}
-            onCategoryChange={setCategory}
+            onCategoryChange={changeCategory}
+            categoryError={errors.category}
             photo={photo}
             onPhotoChange={setPhoto}
           />

@@ -24,8 +24,15 @@ const SOLD_BY_OPTIONS: DropdownOption[] = [
   { value: "piece", label: "Piece" },
 ];
 
+// the 7 categories the backend accepts, the spelling must stay exactly like this
 const CATEGORY_OPTIONS: DropdownOption[] = [
-  { value: "wax-prints", label: "Wax prints" },
+  { value: "Fabrics", label: "Fabrics" },
+  { value: "Electronics", label: "Electronics" },
+  { value: "Phones", label: "Phones" },
+  { value: "Provision", label: "Provision" },
+  { value: "Cosmetics", label: "Cosmetics" },
+  { value: "Building Materials", label: "Building Materials" },
+  { value: "Others", label: "Others" },
 ];
 
 // the page gives us the values and a way to change each one
@@ -38,6 +45,8 @@ type Props = {
   onSoldByChange: (value: string) => void;
   category: string;
   onCategoryChange: (value: string) => void;
+  // the message under the category box, empty when a category is picked
+  categoryError?: string;
   photo: File | null;
   onPhotoChange: (file: File | null) => void;
   // the product's saved photo, only the Edit page gives this
@@ -52,6 +61,7 @@ export default function AddProductDetails({
   onSoldByChange,
   category,
   onCategoryChange,
+  categoryError,
   photo,
   onPhotoChange,
   existingPhoto,
@@ -168,7 +178,11 @@ export default function AddProductDetails({
             />
           </div>
 
-          <div className="flex flex-col gap-[5.68px]">
+          {/* aria-invalid here is how the page finds this box to scroll to it */}
+          <div
+            aria-invalid={!!categoryError}
+            className="flex flex-col gap-[5.68px]"
+          >
             <span className={labelStyle}>Category</span>
             <SelectDropdown
               size="desktop"
@@ -177,7 +191,12 @@ export default function AddProductDetails({
               onChange={onCategoryChange}
               options={CATEGORY_OPTIONS}
               placeholder="Choose a category"
+              error={!!categoryError}
             />
+            {/* the error message, only when there is one */}
+            {categoryError && (
+              <span className={errorStyle}>{categoryError}</span>
+            )}
           </div>
         </div>
       </div>
@@ -254,7 +273,11 @@ export default function AddProductDetails({
             />
           </div>
 
-          <div className="flex flex-col gap-[7px]">
+          {/* aria-invalid here is how the page finds this box to scroll to it */}
+          <div
+            aria-invalid={!!categoryError}
+            className="flex flex-col gap-[7px]"
+          >
             <span className={mobileLabelStyle}>Category</span>
             <SelectDropdown
               size="mobile"
@@ -263,7 +286,12 @@ export default function AddProductDetails({
               onChange={onCategoryChange}
               options={CATEGORY_OPTIONS}
               placeholder="Choose a category"
+              error={!!categoryError}
             />
+            {/* the error message, only when there is one */}
+            {categoryError && (
+              <span className={errorStyle}>{categoryError}</span>
+            )}
           </div>
         </div>
       </div>

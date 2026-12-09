@@ -16,6 +16,8 @@ type Props = {
   size: "desktop" | "mobile";
   // the name of the field, for screen readers
   label: string;
+  // true when the box has a problem, it gets a red border
+  error?: boolean;
 };
 
 // the closed box, the same sizes as the old drop-downs
@@ -32,12 +34,16 @@ export default function SelectDropdown({
   placeholder,
   size,
   label,
+  error,
 }: Props) {
   const [open, setOpen] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
 
   // the option that is picked right now
   const picked = options.find((option) => option.value === value);
+
+  // the border is red when there is an error
+  const borderColor = error ? "border-[#B42318]" : "border-border-default";
 
   // while the list is open: close it on a click outside, or on Esc
   useEffect(() => {
@@ -73,7 +79,7 @@ export default function SelectDropdown({
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className={`flex w-full items-center border border-border-default bg-background-main text-left text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary outline-none ${boxStyles[size]}`}
+        className={`flex w-full items-center border ${borderColor} bg-background-main text-left text-[14px] leading-[1.3] tracking-[-0.02em] text-text-secondary outline-none ${boxStyles[size]}`}
       >
         {picked ? picked.label : placeholder}
       </button>
