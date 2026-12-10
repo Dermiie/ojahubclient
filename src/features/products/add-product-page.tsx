@@ -1,6 +1,12 @@
 // The Add product page. The pieces get added one by one.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { parseApiError } from "@/api/api";
+import { nairaToKobo } from "@/lib/money";
+import { useCreateProduct } from "./productsApi";
+import type { NewProductInput } from "./productsApi";
+import { usePriceProfiles } from "./priceProfilesApi";
+import type { PriceProfile } from "./priceProfilesApi";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
 import AddProductPrices from "./components/add-product-prices";
@@ -22,6 +28,13 @@ type Errors = { name?: string; category?: string; retail?: string };
 
 export default function AddProductPage() {
   const navigate = useNavigate();
+
+  // sends the new product to the server
+  const createProduct = useCreateProduct();
+  // the price profiles from the server, we need the Retail one
+  const { data: profiles } = usePriceProfiles();
+  // the message when the server says no, empty when all is fine
+  const [saveError, setSaveError] = useState("");
 
   // the page remembers what the user types, so Save can collect it later
   const [name, setName] = useState("");
@@ -102,10 +115,13 @@ export default function AddProductPage() {
     setPriceBreaks([]);
     setStock(EMPTY_STOCK);
     setErrors({});
+    setSaveError("");
   };
 
-  // collect everything, returns true if it was ready to save
-  const collectProduct = () => {
+  // check the form and get the product ready, returns null if it is not ready
+  const collectProduct = (): NewProductInput | null => {
+    setSaveError("");
+
     // the name, the category and the retail price are needed, note down what is wrong
     const newErrors: Errors = {};
     if (name.trim() === "") {
@@ -122,37 +138,67 @@ export default function AddProductPage() {
     // if anything is wrong, stop here, scroll to it and do not save
     if (Object.keys(newErrors).length > 0) {
       setSaveClicks((count) => count + 1);
-      return false;
+      return null;
     }
 
-    const product = {
-      name,
-      soldBy,
-      category,
-      photo,
-      prices,
-      priceBreaks,
-      openingStock: stock,
-    };
+    // the Retail profile from the server, we need its id to send the price
+    const retailProfile = profiles?.find(
+      (profile: PriceProfile) => profile.code === "retail",
+    );
+    if (!retailProfile) {
+      setSaveError("Price profiles are still loading. Please try again.");
+      return null;
+    }
 
-    // TODO: send to the backend
-    console.log("Saving product:", product);
-    return true;
+    // for now we send the retail price only, as one tier from 1 upwards
+    // TODO: semi-wholesale, bulk and price breaks, photo and opening stock
+    return {
+      name: name.trim(),
+      unit: soldBy,
+      category,
+      prices: [
+        {
+          priceProfileId: retailProfile._id,
+          minQuantity: 1,
+          maxQuantity: null,
+          priceKobo: nairaToKobo(Number(prices.retail)),
+        },
+      ],
+    };
+  };
+
+  // check the form, send the product to the server, then run what comes next
+  const sendProduct = (onDone: () => void) => {
+    // do nothing if it is already saving, so a double click cannot save twice
+    if (createProduct.isPending) return;
+
+    const product = collectProduct();
+    if (!product) return;
+
+    createProduct.mutate(product, {
+      onSuccess: onDone,
+      onError: (error: unknown) => {
+        // show what the server said, at the top of the page
+        setSaveError(parseApiError(error).message);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      },
+    });
   };
 
   // save, then go back to the products list
-  const saveProduct = () => {
-    if (collectProduct()) navigate("/products");
-  };
+  const saveProduct = () => sendProduct(() => navigate("/products"));
 
   // save, then clear the form for the next product
-  const saveAndAddAnother = () => {
-    if (collectProduct()) resetForm();
-  };
+  const saveAndAddAnother = () => sendProduct(resetForm);
 
   return (
     <div className="flex flex-col gap-[31px] px-1 pb-10 sm:px-0 lg:gap-[42px] lg:pb-0">
       <AddProductHeader />
+
+      {/* the message from the server, only when something went wrong */}
+      {saveError && (
+        <p className="text-[14px] leading-[1.3] text-[#B42318]">{saveError}</p>
+      )}
 
       {/* the form on the left, the preview and save buttons on the right */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_364.26px] lg:gap-[16.23px]">

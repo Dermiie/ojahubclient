@@ -1,12 +1,17 @@
 // Everything for talking to the products API lives in this file.
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { api, type ApiSuccess } from "@/api/api";
 import { koboToNaira } from "@/lib/money";
 import type { Product, Unit } from "./types";
 
 // true = use fake products for testing, false = ask the real server
 // turn it off when the product routes are live
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 // ---------- Types (from the Product API doc) ----------
 
@@ -185,9 +190,7 @@ export async function getProduct(productId: string): Promise<Product> {
   }
 
   // real mode: ask the server
-  const { data } = await api.get<ProductResponse>(
-    `/api/products/${productId}`,
-  );
+  const { data } = await api.get<ProductResponse>(`/api/products/${productId}`);
   return toProduct(data.body.product);
 }
 
@@ -217,3 +220,38 @@ export const useProduct = (productId?: string) =>
     queryFn: () => getProduct(productId as string),
     enabled: Boolean(productId),
   });
+
+// ---------- Creating a product ----------
+
+// one price tier we send when creating (money in kobo)
+export interface NewPrice {
+  priceProfileId: string;
+  minQuantity: number;
+  // the last tier has no top, so it is null
+  maxQuantity: number | null;
+  priceKobo: number;
+}
+
+// what we send to the server to create a product
+export interface NewProductInput {
+  name: string;
+  unit: string;
+  category: string;
+  prices: NewPrice[];
+}
+
+// send the new product to the server
+export async function createProduct(input: NewProductInput): Promise<Product> {
+  const { data } = await api.post<ProductResponse>("/api/products", input);
+  return toProduct(data.body.product);
+}
+
+// for the Add product page, it refreshes the products list when it is done
+export const useCreateProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createProduct,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.all }),
+  });
+};
