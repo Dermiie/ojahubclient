@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { parseApiError } from "@/api/api";
 import { nairaToKobo } from "@/lib/money";
-import { useCreateProduct } from "./productsApi";
+import { useCreateProduct, useUploadProductImage } from "./productsApi";
 import type { NewProductInput } from "./productsApi";
 import { usePriceProfiles } from "./priceProfilesApi";
 import type { PriceProfile } from "./priceProfilesApi";
@@ -26,15 +26,22 @@ const EMPTY_PRICES: Prices = { retail: "", semiWholesale: "", bulk: "" };
 // the error message for each box that has a problem, empty means no problem
 type Errors = { name?: string; category?: string; retail?: string };
 
+// the photo types the server accepts, and the biggest size (5MB)
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+
 export default function AddProductPage() {
   const navigate = useNavigate();
 
-  // sends the new product to the server
+  // sends the new product and then its photo to the server
   const createProduct = useCreateProduct();
+  const uploadImage = useUploadProductImage();
   // the price profiles from the server, we need the Retail one
   const { data: profiles } = usePriceProfiles();
   // the message when the server says no, empty when all is fine
   const [saveError, setSaveError] = useState("");
+  // the id of a product that is saved but its photo failed, so we never save it twice
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   // the page remembers what the user types, so Save can collect it later
   const [name, setName] = useState("");
@@ -116,6 +123,7 @@ export default function AddProductPage() {
     setStock(EMPTY_STOCK);
     setErrors({});
     setSaveError("");
+    setSavedId(null);
   };
 
   // check the form and get the product ready, returns null if it is not ready
@@ -141,6 +149,16 @@ export default function AddProductPage() {
       return null;
     }
 
+    // check the photo now, so we never save a product and then fail on its photo
+    if (
+      photo &&
+      (!PHOTO_TYPES.includes(photo.type) || photo.size > MAX_PHOTO_SIZE)
+    ) {
+      setSaveError("The photo must be a JPG, PNG or WEBP, and under 5MB.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return null;
+    }
+
     // the Retail profile from the server, we need its id to send the price
     const retailProfile = profiles?.find(
       (profile: PriceProfile) => profile.code === "retail",
@@ -151,7 +169,7 @@ export default function AddProductPage() {
     }
 
     // for now we send the retail price only, as one tier from 1 upwards
-    // TODO: semi-wholesale, bulk and price breaks, photo and opening stock
+    // TODO: semi-wholesale, bulk and price breaks and opening stock
     return {
       name: name.trim(),
       unit: soldBy,
@@ -167,16 +185,41 @@ export default function AddProductPage() {
     };
   };
 
+  // send the photo of a saved product, then run what comes next
+  const addPhoto = async (productId: string, onDone: () => void) => {
+    if (photo) {
+      try {
+        await uploadImage.mutateAsync({ productId, file: photo });
+      } catch (error) {
+        // the product is saved, remember it so the next Save only retries the photo
+        setSavedId(productId);
+        setSaveError(
+          `The product was saved, but its photo did not upload: ${parseApiError(error).message} Press Save again to try the photo again.`,
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+    setSavedId(null);
+    onDone();
+  };
+
   // check the form, send the product to the server, then run what comes next
   const sendProduct = (onDone: () => void) => {
     // do nothing if it is already saving, so a double click cannot save twice
-    if (createProduct.isPending) return;
+    if (createProduct.isPending || uploadImage.isPending) return;
+
+    // the product is already saved, only its photo is left
+    if (savedId) {
+      addPhoto(savedId, onDone);
+      return;
+    }
 
     const product = collectProduct();
     if (!product) return;
 
     createProduct.mutate(product, {
-      onSuccess: onDone,
+      onSuccess: (saved) => addPhoto(saved.id, onDone),
       onError: (error: unknown) => {
         // show what the server said, at the top of the page
         setSaveError(parseApiError(error).message);

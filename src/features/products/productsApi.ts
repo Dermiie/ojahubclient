@@ -95,6 +95,8 @@ export function toProduct(item: ApiProduct): Product {
     // stock is not on the product, it comes from the stocks route later
     stock: {},
     lowStockLevel: 0,
+    // the tiers as the server has them, the Edit page needs them
+    serverPrices: item.prices,
   };
 }
 
@@ -251,6 +253,60 @@ export const useCreateProduct = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createProduct,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.all }),
+  });
+};
+
+// ---------- Product photo ----------
+
+// send the photo of a product that is already created
+export async function uploadProductImage(
+  productId: string,
+  file: File,
+): Promise<void> {
+  // the photo goes as a form, in a field called image
+  await api.postForm(`/api/products/${productId}/image`, { image: file });
+}
+
+// for the Add and Edit pages, it refreshes the products list when it is done
+export const useUploadProductImage = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ productId, file }: { productId: string; file: File }) =>
+      uploadProductImage(productId, file),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.all }),
+  });
+};
+
+// ---------- Editing a product ----------
+
+// only the fields that changed are sent, and prices replace all the tiers
+export interface ProductChanges {
+  name?: string;
+  unit?: string;
+  category?: string;
+  prices?: NewPrice[];
+}
+
+// send the changes of one product to the server
+export async function updateProduct(
+  productId: string,
+  changes: ProductChanges,
+): Promise<Product> {
+  const { data } = await api.put<ProductResponse>(
+    `/api/products/${productId}`,
+    changes,
+  );
+  return toProduct(data.body.product);
+}
+
+// for the Edit page, it refreshes the products when it is done
+export const useUpdateProduct = (productId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (changes: ProductChanges) => updateProduct(productId, changes),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: productKeys.all }),
   });

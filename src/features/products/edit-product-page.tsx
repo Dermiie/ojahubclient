@@ -1,6 +1,14 @@
 // The Edit product page: the same form as Add product, filled in with the product.
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { parseApiError } from "@/api/api";
+import { nairaToKobo } from "@/lib/money";
+import {
+  useProduct,
+  useUpdateProduct,
+  useUploadProductImage,
+} from "./productsApi";
+import type { ProductChanges } from "./productsApi";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
 import AddProductPrices from "./components/add-product-prices";
@@ -12,20 +20,23 @@ import EditProductTryIt from "./components/edit-product-try-it";
 import EditProductStock from "./components/edit-product-stock";
 import EditProductBottomBar from "./components/edit-product-bottom-bar";
 import type { Product } from "./types";
-import { SAMPLE_PRODUCTS } from "./data/sample-data";
-
-// the price breaks from the Figma, sample data until the backend is ready
-const SAMPLE_BREAKS: PriceBreak[] = [
-  { id: "break-1", customer: "retail", quantity: 6, price: "8500" },
-  { id: "break-2", customer: "bulk", quantity: 20, price: "8000" },
-];
 
 // the error message for each box that has a problem, empty means no problem
-type Errors = { name?: string; retail?: string };
+type Errors = { name?: string; category?: string; retail?: string };
+
+// the photo types the server accepts, and the biggest size (5MB)
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 // the form, it starts filled in with the product
 function EditProductForm({ product }: { product: Product }) {
   const navigate = useNavigate();
+
+  // sends the changes and the new photo to the server
+  const update = useUpdateProduct(product.id);
+  const uploadImage = useUploadProductImage();
+  // the message when the server says no, empty when all is fine
+  const [saveError, setSaveError] = useState("");
 
   // the price of one customer type, empty if the product has none
   const tierPrice = (label: string) =>
@@ -35,19 +46,16 @@ function EditProductForm({ product }: { product: Product }) {
 
   const [name, setName] = useState(product.name);
   const [soldBy, setSoldBy] = useState<string>(product.unit);
-  // "Wax prints" becomes "wax-prints" to match the dropdown
-  const [category, setCategory] = useState(
-    (product.category ?? "").toLowerCase().replace(/\s+/g, "-"),
-  );
+  // the category is the exact name the server uses, like "Phones"
+  const [category, setCategory] = useState(product.category ?? "");
   const [photo, setPhoto] = useState<File | null>(null);
   const [prices, setPrices] = useState<Prices>({
     retail: String(product.retailPrice),
     semiWholesale: tierPrice("Semi-wholesale"),
     bulk: tierPrice("Bulk importer"),
   });
-  const [priceBreaks, setPriceBreaks] = useState<PriceBreak[]>(
-    product.id === "super-wax-ankara" ? SAMPLE_BREAKS : [],
-  );
+  // price breaks are not saved on the server yet, so we start empty
+  const [priceBreaks, setPriceBreaks] = useState<PriceBreak[]>([]);
   // the errors to show, they only appear after Save is clicked
   const [errors, setErrors] = useState<Errors>({});
   // counts every click on Save, so we know when to scroll to an error
@@ -69,6 +77,12 @@ function EditProductForm({ product }: { product: Product }) {
     if (value.trim() !== "") {
       setErrors((current) => ({ ...current, name: undefined }));
     }
+  };
+
+  // change the category, and clear its error as soon as one is picked
+  const changeCategory = (value: string) => {
+    setCategory(value);
+    setErrors((current) => ({ ...current, category: undefined }));
   };
 
   // change one of the three prices
@@ -93,12 +107,52 @@ function EditProductForm({ product }: { product: Product }) {
     setPriceBreaks((current) => current.filter((item) => item.id !== id));
   };
 
-  // check the name and the retail price, then go back to the product details
+  // show a message at the top of the page
+  const showError = (message: string) => {
+    setSaveError(message);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // send the changes, then the photo, then go back to the product details
+  const sendChanges = async (changes: ProductChanges) => {
+    // the changes first, if there are any
+    if (Object.keys(changes).length > 0) {
+      try {
+        await update.mutateAsync(changes);
+      } catch (error) {
+        showError(parseApiError(error).message);
+        return;
+      }
+    }
+
+    // then the new photo, if one was picked
+    if (photo) {
+      try {
+        await uploadImage.mutateAsync({ productId: product.id, file: photo });
+      } catch (error) {
+        showError(
+          `Your changes were saved, but the photo did not upload: ${parseApiError(error).message} Press Save again to try the photo again.`,
+        );
+        return;
+      }
+    }
+
+    navigate(`/products/${product.id}`);
+  };
+
+  // check the form, work out what changed, and send only that
   const saveProduct = () => {
+    // do nothing if it is already saving, so a double click cannot save twice
+    if (update.isPending || uploadImage.isPending) return;
+    setSaveError("");
+
     // note down what is wrong
     const newErrors: Errors = {};
     if (name.trim() === "") {
       newErrors.name = "Enter the product name";
+    }
+    if (category === "") {
+      newErrors.category = "Choose a category";
     }
     if (!(Number(prices.retail.replace(/,/g, "")) > 0)) {
       newErrors.retail = "Enter a retail price above ₦0";
@@ -111,16 +165,38 @@ function EditProductForm({ product }: { product: Product }) {
       return;
     }
 
-    // for now just log it
-    console.log("Saving changes:", {
-      name,
-      soldBy,
-      category,
-      prices,
-      priceBreaks,
-    });
-    // TODO: send to the backend
-    navigate(`/products/${product.id}`);
+    // check the photo now, so we never save changes and then fail on its photo
+    if (
+      photo &&
+      (!PHOTO_TYPES.includes(photo.type) || photo.size > MAX_PHOTO_SIZE)
+    ) {
+      showError("The photo must be a JPG, PNG or WEBP, and under 5MB.");
+      return;
+    }
+
+    // only the things that are different from the saved product
+    const changes: ProductChanges = {};
+    if (name.trim() !== product.name) changes.name = name.trim();
+    if (soldBy !== product.unit) changes.unit = soldBy;
+    if (category !== (product.category ?? "")) changes.category = category;
+
+    // the retail price is the lowest tier, if it changed we send all the tiers
+    // (the server replaces every tier when it gets prices)
+    const tiers = [...(product.serverPrices ?? [])].sort(
+      (a, b) => a.minQuantity - b.minQuantity,
+    );
+    const newRetailKobo = nairaToKobo(Number(prices.retail));
+    if (tiers.length > 0 && newRetailKobo !== tiers[0].priceKobo) {
+      changes.prices = tiers.map((tier, index) => ({
+        priceProfileId: tier.priceProfileId,
+        minQuantity: tier.minQuantity,
+        maxQuantity: tier.maxQuantity,
+        priceKobo: index === 0 ? newRetailKobo : tier.priceKobo,
+      }));
+    }
+
+    // TODO: semi-wholesale, bulk and price breaks
+    sendChanges(changes);
   };
 
   return (
@@ -130,6 +206,11 @@ function EditProductForm({ product }: { product: Product }) {
         title="Edit product"
         backTo={`/products/${product.id}`}
       />
+
+      {/* the message from the server, only when something went wrong */}
+      {saveError && (
+        <p className="text-[14px] leading-[1.3] text-[#B42318]">{saveError}</p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_364.26px] lg:gap-[16.23px]">
         {/* left column */}
@@ -141,7 +222,8 @@ function EditProductForm({ product }: { product: Product }) {
             soldBy={soldBy}
             onSoldByChange={setSoldBy}
             category={category}
-            onCategoryChange={setCategory}
+            onCategoryChange={changeCategory}
+            categoryError={errors.category}
             photo={photo}
             onPhotoChange={setPhoto}
             existingPhoto={product.coverImage ?? product.image}
@@ -183,12 +265,25 @@ function EditProductForm({ product }: { product: Product }) {
 }
 
 export default function EditProductPage() {
-  // the id from the address, for example /products/super-wax-ankara/edit
+  // the id from the address, for example /products/6b1aa7fca49984f73256a50b/edit
   const { productId } = useParams();
-  const product = SAMPLE_PRODUCTS.find((item) => item.id === productId);
+  // ask the API for this product
+  const { data: product, isLoading, isError, error } = useProduct(productId);
 
-  if (!product) {
-    return <p className="text-[14px] text-text-secondary">Product not found</p>;
+  // still waiting for the server
+  if (isLoading) {
+    return (
+      <p className="text-[14px] text-text-secondary">Loading product...</p>
+    );
+  }
+
+  // the server said no, or there is no product with that id
+  if (isError || !product) {
+    return (
+      <p className="text-[14px] text-text-secondary">
+        {isError ? parseApiError(error).message : "Product not found"}
+      </p>
+    );
   }
 
   return <EditProductForm product={product} />;
