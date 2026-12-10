@@ -1,8 +1,8 @@
 // The Add product page. The pieces get added one by one.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { parseApiError } from "@/api/api";
 import { nairaToKobo } from "@/lib/money";
+import { toast, toastApiError } from "@/lib/toast";
 import { useCreateProduct, useUploadProductImage } from "./productsApi";
 import type { NewProductInput } from "./productsApi";
 import { usePriceProfiles } from "./priceProfilesApi";
@@ -38,7 +38,7 @@ export default function AddProductPage() {
   const uploadImage = useUploadProductImage();
   // the price profiles from the server, we need the Retail one
   const { data: profiles } = usePriceProfiles();
-  // the message when the server says no, empty when all is fine
+  // a message at the top of the page, empty when all is fine
   const [saveError, setSaveError] = useState("");
   // the id of a product that is saved but its photo failed, so we never save it twice
   const [savedId, setSavedId] = useState<string | null>(null);
@@ -193,14 +193,19 @@ export default function AddProductPage() {
       } catch (error) {
         // the product is saved, remember it so the next Save only retries the photo
         setSavedId(productId);
+        toastApiError(
+          error,
+          "The product was saved, but its photo did not upload",
+        );
         setSaveError(
-          `The product was saved, but its photo did not upload: ${parseApiError(error).message} Press Save again to try the photo again.`,
+          "The product is saved. Press Save again to try the photo again.",
         );
         window.scrollTo({ top: 0, behavior: "smooth" });
         return;
       }
     }
     setSavedId(null);
+    toast.success("Product saved");
     onDone();
   };
 
@@ -220,11 +225,8 @@ export default function AddProductPage() {
 
     createProduct.mutate(product, {
       onSuccess: (saved) => addPhoto(saved.id, onDone),
-      onError: (error: unknown) => {
-        // show what the server said, at the top of the page
-        setSaveError(parseApiError(error).message);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      },
+      // show what the server said, as a toast
+      onError: (error: unknown) => toastApiError(error),
     });
   };
 
@@ -238,7 +240,7 @@ export default function AddProductPage() {
     <div className="flex flex-col gap-[31px] px-1 pb-10 sm:px-0 lg:gap-[42px] lg:pb-0">
       <AddProductHeader />
 
-      {/* the message from the server, only when something went wrong */}
+      {/* a message from the page, only when something needs fixing */}
       {saveError && (
         <p className="text-[14px] leading-[1.3] text-[#B42318]">{saveError}</p>
       )}

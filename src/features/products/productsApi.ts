@@ -1,5 +1,6 @@
 // Everything for talking to the products API lives in this file.
 import {
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQuery,
@@ -8,10 +9,6 @@ import {
 import { api, type ApiSuccess } from "@/api/api";
 import { koboToNaira } from "@/lib/money";
 import type { Product, Unit } from "./types";
-
-// true = use fake products for testing, false = ask the real server
-// turn it off when the product routes are live
-const USE_MOCK = false;
 
 // ---------- Types (from the Product API doc) ----------
 
@@ -100,81 +97,12 @@ export function toProduct(item: ApiProduct): Product {
   };
 }
 
-// ---------- Fake products for testing (same shape as the doc) ----------
-
-// small helper so each fake product is short to write
-const fake = (
-  id: string,
-  name: string,
-  unit: string,
-  retailKobo: number,
-): ApiProduct => ({
-  _id: id,
-  businessId: "674e9f10c2a1b2c3d4e5f601",
-  name,
-  category: "Fabrics",
-  unit,
-  prices: [
-    {
-      priceProfileId: "profile-retail",
-      minQuantity: 1,
-      maxQuantity: 11,
-      discountPercentage: 0,
-      priceKobo: retailKobo,
-    },
-    {
-      priceProfileId: "profile-semi",
-      minQuantity: 12,
-      maxQuantity: 19,
-      discountPercentage: 8,
-      priceKobo: Math.round(retailKobo * 0.92),
-    },
-    {
-      priceProfileId: "profile-bulk",
-      minQuantity: 20,
-      maxQuantity: null,
-      discountPercentage: 20,
-      priceKobo: Math.round(retailKobo * 0.8),
-    },
-  ],
-  image: null,
-  isActive: true,
-  createdAt: "2026-12-08T10:15:00.000Z",
-  updatedAt: "2026-12-08T10:15:00.000Z",
-});
-
-// the 4 pretend products (prices are in kobo)
-const MOCK_PRODUCTS: ApiProduct[] = [
-  fake("super-wax-ankara", "Super Wax Ankara", "bundle", 1000000),
-  fake("hollandis-wax-print", "Hollandis Wax Print", "bundle", 1250000),
-  fake("swiss-voile-lace", "Swiss Voile Lace", "yard", 650000),
-  fake("george-wrapper", "George Wrapper", "piece", 4500000),
-];
-
 // ---------- Request functions ----------
 
 // the list of products, with search, category and pages if asked
 export async function getProducts(
   params: ProductsParams = {},
 ): Promise<{ products: Product[]; pagination: Pagination }> {
-  // testing mode: filter the fake products by the search word
-  if (USE_MOCK) {
-    const search = params.search?.trim().toLowerCase() ?? "";
-    const found = MOCK_PRODUCTS.filter((item) =>
-      item.name.toLowerCase().includes(search),
-    );
-    return {
-      products: found.map(toProduct),
-      pagination: {
-        totalProducts: found.length,
-        currentPage: 1,
-        totalPages: 1,
-        pageSize: found.length,
-      },
-    };
-  }
-
-  // real mode: ask the server
   const { data } = await api.get<ProductsResponse>("/api/products", { params });
   return {
     products: data.body.products.map(toProduct),
@@ -184,14 +112,6 @@ export async function getProducts(
 
 // one product by its id
 export async function getProduct(productId: string): Promise<Product> {
-  // testing mode: find it in the fake products
-  if (USE_MOCK) {
-    const found = MOCK_PRODUCTS.find((item) => item._id === productId);
-    if (!found) throw new Error("Product not found");
-    return toProduct(found);
-  }
-
-  // real mode: ask the server
   const { data } = await api.get<ProductResponse>(`/api/products/${productId}`);
   return toProduct(data.body.product);
 }
@@ -213,7 +133,11 @@ export const productsQueryOptions = (params: ProductsParams = {}) =>
 
 // for the Products list page
 export const useProducts = (params: ProductsParams = {}) =>
-  useQuery(productsQueryOptions(params));
+  useQuery({
+    ...productsQueryOptions(params),
+    // keep the old page on screen while the next one loads
+    placeholderData: keepPreviousData,
+  });
 
 // for the product details and edit pages, it waits until there is an id
 export const useProduct = (productId?: string) =>

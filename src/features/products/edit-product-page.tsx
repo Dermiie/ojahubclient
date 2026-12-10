@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { parseApiError } from "@/api/api";
 import { nairaToKobo } from "@/lib/money";
+import { toast, toastApiError } from "@/lib/toast";
 import {
   useProduct,
   useUpdateProduct,
@@ -35,7 +36,7 @@ function EditProductForm({ product }: { product: Product }) {
   // sends the changes and the new photo to the server
   const update = useUpdateProduct(product.id);
   const uploadImage = useUploadProductImage();
-  // the message when the server says no, empty when all is fine
+  // a message at the top of the page, empty when all is fine
   const [saveError, setSaveError] = useState("");
 
   // the price of one customer type, empty if the product has none
@@ -115,12 +116,15 @@ function EditProductForm({ product }: { product: Product }) {
 
   // send the changes, then the photo, then go back to the product details
   const sendChanges = async (changes: ProductChanges) => {
+    const hasChanges = Object.keys(changes).length > 0;
+
     // the changes first, if there are any
-    if (Object.keys(changes).length > 0) {
+    if (hasChanges) {
       try {
         await update.mutateAsync(changes);
       } catch (error) {
-        showError(parseApiError(error).message);
+        // show what the server said, as a toast
+        toastApiError(error);
         return;
       }
     }
@@ -130,13 +134,19 @@ function EditProductForm({ product }: { product: Product }) {
       try {
         await uploadImage.mutateAsync({ productId: product.id, file: photo });
       } catch (error) {
+        toastApiError(
+          error,
+          "Your changes were saved, but the photo did not upload",
+        );
         showError(
-          `Your changes were saved, but the photo did not upload: ${parseApiError(error).message} Press Save again to try the photo again.`,
+          "Your changes are saved. Press Save again to try the photo again.",
         );
         return;
       }
     }
 
+    // only say saved if something was really sent
+    if (hasChanges || photo) toast.success("Changes saved");
     navigate(`/products/${product.id}`);
   };
 
@@ -207,7 +217,7 @@ function EditProductForm({ product }: { product: Product }) {
         backTo={`/products/${product.id}`}
       />
 
-      {/* the message from the server, only when something went wrong */}
+      {/* a message from the page, only when something needs fixing */}
       {saveError && (
         <p className="text-[14px] leading-[1.3] text-[#B42318]">{saveError}</p>
       )}

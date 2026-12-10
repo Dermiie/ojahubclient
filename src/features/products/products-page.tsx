@@ -1,34 +1,56 @@
 // The Products page. adding the piecs together...
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProductsHeader from "./components/products-header";
 import ProductsTabs from "./components/products-tabs";
 import SummaryCards from "./components/summary-cards";
 import ProductsFilters from "./components/products-filters";
 import ProductsTable from "./components/products-table";
+import ProductsPagination from "./components/products-pagination";
 import ProductsEmptyState from "./components/products-empty-state";
 import { parseApiError } from "@/api/api";
 import { useProducts } from "./productsApi";
 import type { StockFilter } from "./types";
 
-// set this to true to see the empty state, remove it when the backend is connected
-const SHOW_EMPTY = false;
+// how many products we ask the server for on each page
+const PAGE_SIZE = 10;
 
 export default function ProductsPage() {
   // what the user typed in the search box
   const [search, setSearch] = useState("");
+  // the search word we send to the server, it waits a moment after typing stops
+  const [searchWord, setSearchWord] = useState("");
+  // which page of products we are on
+  const [page, setPage] = useState(1);
   // which button is picked: all products or only low stock
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   // which location is picked ("all" or a location id)
   const [locationId, setLocationId] = useState("all");
-  // ask the products API (fake products while USE_MOCK is true)
-  const { data, isLoading, isError, error, refetch } = useProducts();
-  // every product we have (none, when we are testing the empty state)
-  const allProducts = SHOW_EMPTY ? [] : (data?.products ?? []);
-  // only the products that match the search, the picked button and the location
+
+  // wait a little after the user stops typing, then search from page 1
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchWord(search.trim());
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  // ask the products API for this page (and this search word, if there is one)
+  const { data, isLoading, isError, error, refetch, isPlaceholderData } =
+    useProducts({
+      search: searchWord || undefined,
+      page,
+      limit: PAGE_SIZE,
+    });
+
+  // every product on this page
+  const allProducts = data?.products ?? [];
+  // how many pages the server has
+  const totalPages = data?.pagination.totalPages ?? 1;
+
+  // only the products that match the picked button and the location
+  // (the search is done by the server now)
   const products = allProducts.filter((product) => {
-    const matchesSearch = product.name
-      .toLowerCase()
-      .includes(search.trim().toLowerCase());
     // the stock numbers to look at: every location, or just the picked one
     const quantities =
       locationId === "all"
@@ -41,7 +63,7 @@ export default function ProductsPage() {
     const isLow = quantities.some(
       (qty) => qty > 0 && qty < product.lowStockLevel,
     );
-    return matchesSearch && matchesLocation && (stockFilter === "all" || isLow);
+    return matchesLocation && (stockFilter === "all" || isLow);
   });
 
   // still waiting for the server
@@ -71,8 +93,8 @@ export default function ProductsPage() {
     );
   }
 
-  // no products at all: show the header and the empty state
-  if (allProducts.length === 0) {
+  // no products at all (and nobody is searching): show the header and the empty state
+  if (allProducts.length === 0 && searchWord === "") {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
         <ProductsHeader />
@@ -87,7 +109,6 @@ export default function ProductsPage() {
 
   return (
     <div className="flex flex-col lg:gap-[26px]">
-      {/* header and tabs: 15px apart on mobile */}
       {/* header and tabs: 15px apart on mobile, the tabs only show on mobile */}
       <div className="flex flex-col gap-[15px] lg:gap-[18px]">
         <ProductsHeader />
@@ -109,8 +130,23 @@ export default function ProductsPage() {
           onLocationChange={setLocationId}
         />
       </div>
-      <div className="mt-4 lg:mt-0">
-        <ProductsTable products={products} />
+      {/* the table fades a little while the next page is loading */}
+      <div
+        className={`mt-4 flex flex-col gap-4 lg:mt-0 ${
+          isPlaceholderData ? "opacity-60" : ""
+        }`}
+      >
+        {products.length === 0 ? (
+          <p className="text-sm text-gray-500">No products found.</p>
+        ) : (
+          <ProductsTable products={products} />
+        )}
+        {/* Previous and Next, they only show when there is more than one page */}
+        <ProductsPagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+        />
       </div>
     </div>
   );
