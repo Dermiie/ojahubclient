@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { nairaToKobo } from "@/lib/money";
 import { toast, toastApiError } from "@/lib/toast";
-import { useCreateProduct, useUploadProductImage } from "./productsApi";
-import type { NewProductInput } from "./productsApi";
-import { usePriceProfiles } from "./priceProfilesApi";
-import type { PriceProfile } from "./priceProfilesApi";
+import {
+  useCreateProduct,
+  useUploadProductImage,
+} from "@/api/products/productsApi";
+import type { NewProductInput } from "@/api/products/productsApi";
+import { usePriceProfiles } from "@/api/products/priceProfilesApi";
+import type { PriceProfile } from "@/api/products/priceProfilesApi";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
 import AddProductPrices from "./components/add-product-prices";

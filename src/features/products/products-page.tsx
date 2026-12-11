@@ -8,7 +8,7 @@ import ProductsTable from "./components/products-table";
 import ProductsPagination from "./components/products-pagination";
 import ProductsEmptyState from "./components/products-empty-state";
 import { parseApiError } from "@/api/api";
-import { useProducts } from "./productsApi";
+import { useProducts } from "@/api/products/productsApi";
 import type { StockFilter } from "./types";
 
 // how many products we ask the server for on each page

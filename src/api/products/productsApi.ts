@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { api, type ApiSuccess } from "@/api/api";
 import { koboToNaira } from "@/lib/money";
-import type { Product, Unit } from "./types";
+import type { Product, Unit } from "@/features/products/types";
 
 // ---------- Types (from the Product API doc) ----------
 

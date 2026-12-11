@@ -8,8 +8,8 @@ import {
   useProduct,
   useUpdateProduct,
   useUploadProductImage,
-} from "./productsApi";
-import type { ProductChanges } from "./productsApi";
+} from "@/api/products/productsApi";
+import type { ProductChanges } from "@/api/products/productsApi";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
 import AddProductPrices from "./components/add-product-prices";

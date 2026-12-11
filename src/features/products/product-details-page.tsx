@@ -7,7 +7,7 @@ import ProductStockCard from "./components/product-stock-card";
 import ProductSoldChart from "./components/product-sold-chart";
 import ProductBottomBar from "./components/product-bottom-bar";
 import { parseApiError } from "@/api/api";
-import { useProduct } from "./productsApi";
+import { useProduct } from "@/api/products/productsApi";
 
 export default function ProductDetailsPage() {
   // the id from the link, like /products/1
