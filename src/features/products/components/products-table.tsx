@@ -1,10 +1,12 @@
 // The products table: the header row, then one row for each product. On mobile it is a card for each product instead.
+import type { MouseEvent } from "react";
 import { Link } from "react-router";
 import { LOCATIONS } from "../data/sample-data";
 import type { Product } from "../types";
 
+// the last column is a small one for the delete button
 const COLUMNS =
-  "grid grid-cols-[338.281fr_131.778fr_86.849fr_128.47fr_119.323fr_75.708fr_226.482fr]";
+  "grid grid-cols-[338.281fr_131.778fr_86.849fr_128.47fr_119.323fr_75.708fr_226.482fr_64px]";
 
 const HEAD =
   "border-b-[1.034px] border-border-subtle text-[14px] font-semibold tracking-[-0.02em] text-text-secondary";
@@ -29,7 +31,42 @@ function getLowAt(product: Product) {
   });
 }
 
-export default function ProductsTable({ products }: { products: Product[] }) {
+// a simple bin icon (no delete icon in the design yet)
+function TrashIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M6 6l1 14h10l1-14" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
+}
+
+export default function ProductsTable({
+  products,
+  onDelete,
+}: {
+  products: Product[];
+  // called with the product when its delete button is clicked
+  onDelete: (product: Product) => void;
+}) {
+  // the row is a link, so stop the click from opening the product page
+  const askDelete = (event: MouseEvent, product: Product) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onDelete(product);
+  };
+
   return (
     <>
       {/* desktop view */}
@@ -44,6 +81,8 @@ export default function ProductsTable({ products }: { products: Product[] }) {
           ))}
           <div className={HEAD_RIGHT}>Total</div>
           <div className={HEAD_LEFT}>Status</div>
+          {/* empty, this is above the delete buttons */}
+          <div className={HEAD} />
         </div>
 
         {products.map((product) => {
@@ -116,6 +155,18 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   </span>
                 )}
               </div>
+
+              {/* the delete button, it opens the "are you sure" popup */}
+              <div className={`${CELL} flex items-center justify-center`}>
+                <button
+                  type="button"
+                  aria-label={`Delete ${product.name}`}
+                  onClick={(event) => askDelete(event, product)}
+                  className="flex size-9 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                >
+                  <TrashIcon />
+                </button>
+              </div>
             </Link>
           );
         })}
@@ -179,6 +230,16 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   </span>
                 )}
               </div>
+
+              {/* the delete button, after the status */}
+              <button
+                type="button"
+                aria-label={`Delete ${product.name}`}
+                onClick={(event) => askDelete(event, product)}
+                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-[#FEF3F2] hover:text-[#B42318]"
+              >
+                <TrashIcon />
+              </button>
             </Link>
           );
         })}

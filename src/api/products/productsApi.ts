@@ -235,3 +235,20 @@ export const useUpdateProduct = (productId: string) => {
       queryClient.invalidateQueries({ queryKey: productKeys.all }),
   });
 };
+
+// ---------- Deleting a product ----------
+
+// delete one product on the server
+export async function deleteProduct(productId: string): Promise<void> {
+  await api.delete(`/api/products/${productId}`);
+}
+
+// for the Products list, it refreshes the list when it is done
+export const useDeleteProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteProduct,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: productKeys.all }),
+  });
+};

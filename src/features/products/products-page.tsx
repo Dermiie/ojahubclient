@@ -7,9 +7,11 @@ import ProductsFilters from "./components/products-filters";
 import ProductsTable from "./components/products-table";
 import ProductsPagination from "./components/products-pagination";
 import ProductsEmptyState from "./components/products-empty-state";
+import DeleteProductDialog from "./components/delete-product-dialog";
 import { parseApiError } from "@/api/api";
-import { useProducts } from "@/api/products/productsApi";
-import type { StockFilter } from "./types";
+import { useDeleteProduct, useProducts } from "@/api/products/productsApi";
+import { toast, toastApiError } from "@/lib/toast";
+import type { Product, StockFilter } from "./types";
 
 // how many products we ask the server for on each page
 const PAGE_SIZE = 10;
@@ -25,6 +27,8 @@ export default function ProductsPage() {
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
   // which location is picked ("all" or a location id)
   const [locationId, setLocationId] = useState("all");
+  // the product the user wants to delete, empty when the popup is closed
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
   // wait a little after the user stops typing, then search from page 1
   useEffect(() => {
@@ -43,10 +47,28 @@ export default function ProductsPage() {
       limit: PAGE_SIZE,
     });
 
+  // sends the delete to the server
+  const deleteProduct = useDeleteProduct();
+
   // every product on this page
   const allProducts = data?.products ?? [];
   // how many pages the server has
   const totalPages = data?.pagination.totalPages ?? 1;
+
+  // delete the picked product, then close the popup
+  const confirmDelete = () => {
+    if (!productToDelete) return;
+    deleteProduct.mutate(productToDelete.id, {
+      onSuccess: () => {
+        toast.success("Product deleted");
+        setProductToDelete(null);
+        // if that was the last product on this page, go back one page
+        if (allProducts.length === 1 && page > 1) setPage(page - 1);
+      },
+      // show what the server said, the popup stays open to try again
+      onError: (err: unknown) => toastApiError(err),
+    });
+  };
 
   // only the products that match the picked button and the location
   // (the search is done by the server now)
@@ -139,7 +161,7 @@ export default function ProductsPage() {
         {products.length === 0 ? (
           <p className="text-sm text-gray-500">No products found.</p>
         ) : (
-          <ProductsTable products={products} />
+          <ProductsTable products={products} onDelete={setProductToDelete} />
         )}
         {/* Previous and Next, they only show when there is more than one page */}
         <ProductsPagination
@@ -148,6 +170,15 @@ export default function ProductsPage() {
           onPageChange={setPage}
         />
       </div>
+
+      {/* the "are you sure" popup, it shows when a product is picked */}
+      <DeleteProductDialog
+        open={productToDelete !== null}
+        productName={productToDelete?.name ?? ""}
+        deleting={deleteProduct.isPending}
+        onClose={() => setProductToDelete(null)}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
