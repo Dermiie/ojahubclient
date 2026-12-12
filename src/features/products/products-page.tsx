@@ -10,7 +10,9 @@ import ProductsEmptyState from "./components/products-empty-state";
 import DeleteProductDialog from "./components/delete-product-dialog";
 import { parseApiError } from "@/api/api";
 import { useDeleteProduct, useProducts } from "@/api/products/productsApi";
+import { useStockLocations } from "@/api/locations/locationsApi";
 import { toast, toastApiError } from "@/lib/toast";
+import { useProductStock } from "./use-product-stock";
 import type { Product, StockFilter } from "./types";
 
 // how many products we ask the server for on each page
@@ -47,11 +49,19 @@ export default function ProductsPage() {
       limit: PAGE_SIZE,
     });
 
+  // the locations and the stock at each one, from the locations API
+  const { data: locations = [] } = useStockLocations();
+  const { stock, lowLevel } = useProductStock();
+
   // sends the delete to the server
   const deleteProduct = useDeleteProduct();
 
-  // every product on this page
-  const allProducts = data?.products ?? [];
+  // every product on this page, with its stock put in
+  const allProducts = (data?.products ?? []).map((product) => ({
+    ...product,
+    stock: stock[product.id] ?? {},
+    lowStockLevel: lowLevel[product.id] ?? 0,
+  }));
   // how many pages the server has
   const totalPages = data?.pagination.totalPages ?? 1;
 
@@ -161,7 +171,11 @@ export default function ProductsPage() {
         {products.length === 0 ? (
           <p className="text-sm text-gray-500">No products found.</p>
         ) : (
-          <ProductsTable products={products} onDelete={setProductToDelete} />
+          <ProductsTable
+            products={products}
+            locations={locations}
+            onDelete={setProductToDelete}
+          />
         )}
         {/* Previous and Next, they only show when there is more than one page */}
         <ProductsPagination

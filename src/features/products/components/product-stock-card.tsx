@@ -6,7 +6,7 @@ import stallMobileIcon from "../assets/icons/stall-mobile.svg";
 import warehouseMobileIcon from "../assets/icons/warehouse-mobile.svg";
 import truckIcon from "../assets/icons/truck.svg";
 import { Button } from "@/components/ui/button";
-import { LOCATIONS } from "../data/sample-data";
+import { useLocations } from "@/api/locations/locationsApi";
 import type { Product } from "../types";
 
 export default function ProductStockCard({ product }: { product: Product }) {
@@ -14,11 +14,14 @@ export default function ProductStockCard({ product }: { product: Product }) {
   // the move stock buttons open the Transfers page
   const goToTransfers = () => navigate("/transfers");
 
+  // the real locations from the server
+  const { data: allLocations = [] } = useLocations({ isActive: true });
+
   // the total stock across all locations
   const total = Object.values(product.stock).reduce((a, b) => a + b, 0);
   // only the locations that have stock
-  const locations = LOCATIONS.filter(
-    (location) => (product.stock[location.id] ?? 0) > 0,
+  const locations = allLocations.filter(
+    (location) => (product.stock[location._id] ?? 0) > 0,
   );
 
   return (
@@ -48,16 +51,17 @@ export default function ProductStockCard({ product }: { product: Product }) {
         {/* one row for each location */}
         <div className="flex flex-col gap-[9.74px]">
           {locations.map((location) => {
-            const qty = product.stock[location.id];
+            const qty = product.stock[location._id];
             // low means some stock, but less than the low level
             const isLow = qty < product.lowStockLevel;
             // how full the bar is, in percent
-            const bar = product.stockBars?.[location.id] ?? (qty / total) * 100;
-            const note = product.stockNotes?.[location.id];
+            const bar =
+              product.stockBars?.[location._id] ?? (qty / total) * 100;
+            const note = product.stockNotes?.[location._id];
 
             return (
               <div
-                key={location.id}
+                key={location._id}
                 className={`flex flex-col gap-[6.49px] rounded-[16.23px] p-[12.98px] ${
                   isLow ? "bg-[#FBF2E2]" : "bg-background-card"
                 }`}
@@ -67,7 +71,9 @@ export default function ProductStockCard({ product }: { product: Product }) {
                   <div className="flex items-center gap-[6.49px]">
                     <img
                       src={
-                        location.id === "maza-maza" ? warehouseIcon : stallIcon
+                        location.type === "warehouse"
+                          ? warehouseIcon
+                          : stallIcon
                       }
                       alt=""
                       className="size-[12.98px]"
@@ -121,14 +127,14 @@ export default function ProductStockCard({ product }: { product: Product }) {
 
         {/* one row for each location */}
         {locations.map((location) => {
-          const qty = product.stock[location.id];
+          const qty = product.stock[location._id];
           const isLow = qty < product.lowStockLevel;
-          const bar = product.stockBars?.[location.id] ?? (qty / total) * 100;
-          const note = product.stockNotes?.[location.id];
+          const bar = product.stockBars?.[location._id] ?? (qty / total) * 100;
+          const note = product.stockNotes?.[location._id];
 
           return (
             <div
-              key={location.id}
+              key={location._id}
               className={`flex flex-col gap-2 rounded-[22px] px-4 py-[14px] ${
                 isLow ? "bg-[#FBF2E2]" : "bg-background-card"
               }`}
@@ -138,7 +144,7 @@ export default function ProductStockCard({ product }: { product: Product }) {
                 <div className="flex items-center gap-2">
                   <img
                     src={
-                      location.id === "maza-maza"
+                      location.type === "warehouse"
                         ? warehouseMobileIcon
                         : stallMobileIcon
                     }

@@ -8,12 +8,15 @@ import ProductSoldChart from "./components/product-sold-chart";
 import ProductBottomBar from "./components/product-bottom-bar";
 import { parseApiError } from "@/api/api";
 import { useProduct } from "@/api/products/productsApi";
+import { useProductStock } from "./use-product-stock";
 
 export default function ProductDetailsPage() {
   // the id from the link, like /products/1
   const { productId } = useParams();
   // ask the API for the product that has this id
   const { data: product, isLoading, isError, error } = useProduct(productId);
+  // the stock of every product at every location
+  const { stock, lowLevel } = useProductStock();
 
   // still waiting for the server
   if (isLoading) {
@@ -35,22 +38,29 @@ export default function ProductDetailsPage() {
     );
   }
 
+  // the product with its real stock put in
+  const fullProduct = {
+    ...product,
+    stock: stock[product.id] ?? {},
+    lowStockLevel: lowLevel[product.id] ?? 0,
+  };
+
   return (
     <div className="flex flex-col pb-[89px] lg:gap-[42px] lg:pb-0">
-      <ProductDetailsHeader product={product} />
+      <ProductDetailsHeader product={fullProduct} />
 
       {/* two equal columns, one on top of the other on mobile */}
       <div className="grid grid-cols-1 gap-[16.23px] px-[2px] sm:px-0 lg:grid-cols-2">
         {/* left column */}
         <div className="flex flex-col gap-[16.23px]">
-          <ProductPhotoCard product={product} />
-          <ProductPricesCard product={product} />
+          <ProductPhotoCard product={fullProduct} />
+          <ProductPricesCard product={fullProduct} />
         </div>
 
         {/* right column */}
         <div className="flex flex-col gap-[16.23px]">
-          <ProductStockCard product={product} />
-          <ProductSoldChart product={product} />
+          <ProductStockCard product={fullProduct} />
+          <ProductSoldChart product={fullProduct} />
         </div>
       </div>
       <ProductBottomBar />
