@@ -9,6 +9,8 @@ import {
 import { api, type ApiSuccess } from "@/api/api";
 import { koboToNaira } from "@/lib/money";
 import type { Product, Unit } from "@/features/products/types";
+import { usePriceProfiles } from "./priceProfilesApi";
+import type { PriceProfile } from "./priceProfilesApi";
 
 // ---------- Types (from the Product API doc) ----------
 
@@ -61,8 +63,7 @@ type ProductResponse = ApiSuccess<{ product: ApiProduct }>;
 
 // ---------- The translator ----------
 
-// the server's tiers have no names yet, so we name them in order for now
-// (this changes when we have the price-profiles route)
+// names for the tiers in order, only used until the real profile names load
 const TIER_LABELS = ["Retail", "Semi-wholesale", "Bulk importer"];
 
 // turns a product from the server into the shape our screens use
@@ -95,6 +96,28 @@ export function toProduct(item: ApiProduct): Product {
     // the tiers as the server has them, the Edit page needs them
     serverPrices: item.prices,
   };
+}
+
+// names each price by the customer type it really belongs to
+export function withProfileNames(
+  product: Product,
+  profiles?: PriceProfile[],
+): Product {
+  // wait until the profiles are loaded
+  if (!profiles || !product.serverPrices) return product;
+
+  // the prices in the same order as the tiers (lowest quantity first)
+  const sorted = [...product.serverPrices].sort(
+    (a, b) => a.minQuantity - b.minQuantity,
+  );
+  const priceTiers = product.priceTiers?.map((tier, index) => {
+    const profile = profiles.find(
+      (item) => item._id === sorted[index]?.priceProfileId,
+    );
+    return profile ? { ...tier, label: profile.name } : tier;
+  });
+
+  return { ...product, priceTiers };
 }
 
 // ---------- Request functions ----------
@@ -140,12 +163,17 @@ export const useProducts = (params: ProductsParams = {}) =>
   });
 
 // for the product details and edit pages, it waits until there is an id
-export const useProduct = (productId?: string) =>
-  useQuery({
+export const useProduct = (productId?: string) => {
+  // the profiles give each price its real name
+  const { data: profiles } = usePriceProfiles();
+  return useQuery({
     queryKey: productKeys.detail(productId ?? ""),
     queryFn: () => getProduct(productId as string),
     enabled: Boolean(productId),
+    // name each price by its real customer type
+    select: (product) => withProfileNames(product, profiles),
   });
+};
 
 // ---------- Creating a product ----------
 
