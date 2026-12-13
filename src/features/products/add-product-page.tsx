@@ -17,9 +17,7 @@ import type { Prices } from "./components/add-product-prices";
 import AddProductPriceBreaks from "./components/add-product-price-breaks";
 import type { PriceBreak } from "./components/add-product-price-breaks";
 import type { NewPriceBreak } from "./components/add-price-break-dialog";
-import AddProductOpeningStock, {
-  EMPTY_STOCK,
-} from "./components/add-product-opening-stock";
+import AddProductOpeningStock from "./components/add-product-opening-stock";
 import AddProductPreview from "./components/add-product-preview";
 import AddProductBottomBar from "./components/add-product-bottom-bar";
 
@@ -54,8 +52,8 @@ export default function AddProductPage() {
   const [prices, setPrices] = useState<Prices>(EMPTY_PRICES);
   // the price breaks the user has added
   const [priceBreaks, setPriceBreaks] = useState<PriceBreak[]>([]);
-  // how many the user has put in for each location
-  const [stock, setStock] = useState<Record<string, number>>(EMPTY_STOCK);
+  // how many the user has put in for each location, the key is the location id
+  const [stock, setStock] = useState<Record<string, number>>({});
   // the errors to show, they only appear after Save is clicked
   const [errors, setErrors] = useState<Errors>({});
   // counts every click on Save, so we know when to scroll to an error
@@ -111,7 +109,7 @@ export default function AddProductPage() {
   const changeStock = (id: string, amount: number) => {
     setStock((current) => ({
       ...current,
-      [id]: Math.max(0, current[id] + amount),
+      [id]: Math.max(0, (current[id] ?? 0) + amount),
     }));
   };
 
@@ -123,7 +121,7 @@ export default function AddProductPage() {
     setPhoto(null);
     setPrices(EMPTY_PRICES);
     setPriceBreaks([]);
-    setStock(EMPTY_STOCK);
+    setStock({});
     setErrors({});
     setSaveError("");
     setSavedId(null);
@@ -172,7 +170,8 @@ export default function AddProductPage() {
     }
 
     // for now we send the retail price only, as one tier from 1 upwards
-    // TODO: semi-wholesale, bulk and price breaks and opening stock
+    // TODO: semi-wholesale, bulk and price breaks
+    // TODO: send the opening stock (the numbers in `stock`) once the stocks doc is ready
     return {
       name: name.trim(),
       unit: soldBy,

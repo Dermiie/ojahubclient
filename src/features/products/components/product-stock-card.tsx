@@ -23,6 +23,8 @@ export default function ProductStockCard({ product }: { product: Product }) {
   const locations = allLocations.filter(
     (location) => (product.stock[location._id] ?? 0) > 0,
   );
+  // true when no location has any stock yet
+  const noStock = locations.length === 0;
 
   return (
     <>
@@ -47,6 +49,13 @@ export default function ProductStockCard({ product }: { product: Product }) {
             Move stock
           </Button>
         </div>
+
+        {/* a small hint when there is no stock yet */}
+        {noStock && (
+          <span className="text-[12px] leading-[1.3] tracking-[-0.02em] text-text-secondary">
+            No stock yet. Add stock to see it here.
+          </span>
+        )}
 
         {/* one row for each location */}
         <div className="flex flex-col gap-[9.74px]">
@@ -124,6 +133,13 @@ export default function ProductStockCard({ product }: { product: Product }) {
             Move stock
           </button>
         </div>
+
+        {/* a small hint when there is no stock yet */}
+        {noStock && (
+          <span className="text-[14px] leading-[1.3] text-text-secondary">
+            No stock yet. Add stock to see it here.
+          </span>
+        )}
 
         {/* one row for each location */}
         {locations.map((location) => {
