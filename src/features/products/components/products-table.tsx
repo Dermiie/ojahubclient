@@ -1,14 +1,19 @@
 // The products table: the header row, then one row for each product. On mobile it is a card for each product instead.
+import type { CSSProperties, MouseEvent } from "react";
 import { Link } from "react-router";
-import { LOCATIONS } from "../data/sample-data";
-import type { Product } from "../types";
+import type { Product, StockLocation } from "../types";
 
-const COLUMNS =
-  "grid grid-cols-[338.281fr_131.778fr_86.849fr_128.47fr_119.323fr_75.708fr_226.482fr]";
+// the columns: product, price, one for each location, total, status, delete button
+// (the number of locations is not fixed, so this is worked out here)
+const columnsFor = (locations: StockLocation[]): CSSProperties => ({
+  gridTemplateColumns: `338.281fr 131.778fr ${locations
+    .map(() => "110fr")
+    .join(" ")} 75.708fr 226.482fr 64px`,
+});
 
 const HEAD =
   "border-b-[1.034px] border-border-subtle text-[14px] font-semibold tracking-[-0.02em] text-text-secondary";
-const HEAD_RIGHT = `${HEAD} p-[12.403px] text-right`;
+const HEAD_RIGHT = `${HEAD} truncate p-[12.403px] text-right`;
 const HEAD_LEFT = `${HEAD} px-[24.805px] py-[12.403px] text-left`;
 
 const CELL = "border-b-[1.034px] border-border-subtle";
@@ -22,40 +27,83 @@ function getTotal(product: Product) {
 }
 
 // first location where stock is above 0 but under the low-stock level
-function getLowAt(product: Product) {
-  return LOCATIONS.find((location) => {
+function getLowAt(product: Product, locations: StockLocation[]) {
+  return locations.find((location) => {
     const qty = product.stock[location.id] ?? 0;
     return qty > 0 && qty < product.lowStockLevel;
   });
 }
 
-export default function ProductsTable({ products }: { products: Product[] }) {
+// a simple bin icon (no delete icon in the design yet)
+function TrashIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18" />
+      <path d="M8 6V4h8v2" />
+      <path d="M6 6l1 14h10l1-14" />
+      <path d="M10 11v5M14 11v5" />
+    </svg>
+  );
+}
+
+export default function ProductsTable({
+  products,
+  locations,
+  onDelete,
+}: {
+  products: Product[];
+  // the real locations, one column for each
+  locations: StockLocation[];
+  // called with the product when its delete button is clicked
+  onDelete: (product: Product) => void;
+}) {
+  const columns = columnsFor(locations);
+
+  // the row is a link, so stop the click from opening the product page
+  const askDelete = (event: MouseEvent, product: Product) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onDelete(product);
+  };
+
   return (
     <>
       {/* desktop view */}
       <div className="hidden flex-col overflow-hidden rounded-[28.94px] border-[1.03px] border-background-muted pt-[6.2px] lg:flex">
-        <div className={COLUMNS}>
+        <div className="grid" style={columns}>
           <div className={HEAD_LEFT}>Product</div>
           <div className={HEAD_RIGHT}>Retail price</div>
-          {LOCATIONS.map((location) => (
-            <div key={location.id} className={HEAD_RIGHT}>
+          {locations.map((location) => (
+            <div key={location.id} className={HEAD_RIGHT} title={location.name}>
               {location.shortName}
             </div>
           ))}
           <div className={HEAD_RIGHT}>Total</div>
           <div className={HEAD_LEFT}>Status</div>
+          {/* empty, this is above the delete buttons */}
+          <div className={HEAD} />
         </div>
 
         {products.map((product) => {
           const total = getTotal(product);
-          const lowAt = getLowAt(product);
+          const lowAt = getLowAt(product, locations);
 
           // the whole row is a link to that product's page
           return (
             <Link
               key={product.id}
               to={`/products/${product.id}`}
-              className={`${COLUMNS} hover:bg-background-card [&:last-child>*]:border-b-0`}
+              style={columns}
+              className="grid hover:bg-background-card [&:last-child>*]:border-b-0"
             >
               {/* product */}
               <div
@@ -82,7 +130,7 @@ export default function ProductsTable({ products }: { products: Product[] }) {
               </div>
 
               {/* stock at each location */}
-              {LOCATIONS.map((location) => {
+              {locations.map((location) => {
                 const qty = product.stock[location.id] ?? 0;
                 const isLow = qty > 0 && qty < product.lowStockLevel;
                 return (
@@ -116,6 +164,18 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   </span>
                 )}
               </div>
+
+              {/* the delete button, it opens the "are you sure" popup */}
+              <div className={`${CELL} flex items-center justify-center`}>
+                <button
+                  type="button"
+                  aria-label={`Delete ${product.name}`}
+                  onClick={(event) => askDelete(event, product)}
+                  className="flex size-9 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-[#FEF3F2] hover:text-[#B42318]"
+                >
+                  <TrashIcon />
+                </button>
+              </div>
             </Link>
           );
         })}
@@ -125,12 +185,11 @@ export default function ProductsTable({ products }: { products: Product[] }) {
       <div className="flex flex-col gap-[10px] lg:hidden">
         {products.map((product) => {
           const total = getTotal(product);
-          const lowAt = getLowAt(product);
+          const lowAt = getLowAt(product, locations);
 
           // "Stall 3: 15 · Warehouse: 85", only the locations that have stock
-          const stockLine = LOCATIONS.filter(
-            (location) => (product.stock[location.id] ?? 0) > 0,
-          )
+          const stockLine = locations
+            .filter((location) => (product.stock[location.id] ?? 0) > 0)
             .map(
               (location) =>
                 `${location.mobileName ?? location.shortName}: ${product.stock[location.id]}`,
@@ -179,6 +238,16 @@ export default function ProductsTable({ products }: { products: Product[] }) {
                   </span>
                 )}
               </div>
+
+              {/* the delete button, after the status */}
+              <button
+                type="button"
+                aria-label={`Delete ${product.name}`}
+                onClick={(event) => askDelete(event, product)}
+                className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-text-secondary hover:bg-[#FEF3F2] hover:text-[#B42318]"
+              >
+                <TrashIcon />
+              </button>
             </Link>
           );
         })}

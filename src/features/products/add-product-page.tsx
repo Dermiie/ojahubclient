@@ -1,6 +1,15 @@
 // The Add product page. The pieces get added one by one.
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { nairaToKobo } from "@/lib/money";
+import { toast, toastApiError } from "@/lib/toast";
+import {
+  useCreateProduct,
+  useUploadProductImage,
+} from "@/api/products/productsApi";
+import type { NewProductInput } from "@/api/products/productsApi";
+import { usePriceProfiles } from "@/api/products/priceProfilesApi";
+import type { PriceProfile } from "@/api/products/priceProfilesApi";
 import AddProductHeader from "./components/add-product-header";
 import AddProductDetails from "./components/add-product-details";
 import AddProductPrices from "./components/add-product-prices";
@@ -8,9 +17,7 @@ import type { Prices } from "./components/add-product-prices";
 import AddProductPriceBreaks from "./components/add-product-price-breaks";
 import type { PriceBreak } from "./components/add-product-price-breaks";
 import type { NewPriceBreak } from "./components/add-price-break-dialog";
-import AddProductOpeningStock, {
-  EMPTY_STOCK,
-} from "./components/add-product-opening-stock";
+import AddProductOpeningStock from "./components/add-product-opening-stock";
 import AddProductPreview from "./components/add-product-preview";
 import AddProductBottomBar from "./components/add-product-bottom-bar";
 
@@ -18,10 +25,24 @@ import AddProductBottomBar from "./components/add-product-bottom-bar";
 const EMPTY_PRICES: Prices = { retail: "", semiWholesale: "", bulk: "" };
 
 // the error message for each box that has a problem, empty means no problem
-type Errors = { name?: string; retail?: string };
+type Errors = { name?: string; category?: string; retail?: string };
+
+// the photo types the server accepts, and the biggest size (5MB)
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
 export default function AddProductPage() {
   const navigate = useNavigate();
+
+  // sends the new product and then its photo to the server
+  const createProduct = useCreateProduct();
+  const uploadImage = useUploadProductImage();
+  // the price profiles from the server, we need the Retail one
+  const { data: profiles } = usePriceProfiles();
+  // a message at the top of the page, empty when all is fine
+  const [saveError, setSaveError] = useState("");
+  // the id of a product that is saved but its photo failed, so we never save it twice
+  const [savedId, setSavedId] = useState<string | null>(null);
 
   // the page remembers what the user types, so Save can collect it later
   const [name, setName] = useState("");
@@ -31,8 +52,8 @@ export default function AddProductPage() {
   const [prices, setPrices] = useState<Prices>(EMPTY_PRICES);
   // the price breaks the user has added
   const [priceBreaks, setPriceBreaks] = useState<PriceBreak[]>([]);
-  // how many the user has put in for each location
-  const [stock, setStock] = useState<Record<string, number>>(EMPTY_STOCK);
+  // how many the user has put in for each location, the key is the location id
+  const [stock, setStock] = useState<Record<string, number>>({});
   // the errors to show, they only appear after Save is clicked
   const [errors, setErrors] = useState<Errors>({});
   // counts every click on Save, so we know when to scroll to an error
@@ -54,6 +75,12 @@ export default function AddProductPage() {
     if (value.trim() !== "") {
       setErrors((current) => ({ ...current, name: undefined }));
     }
+  };
+
+  // change the category, and clear its error as soon as one is picked
+  const changeCategory = (value: string) => {
+    setCategory(value);
+    setErrors((current) => ({ ...current, category: undefined }));
   };
 
   // change one of the three prices
@@ -82,7 +109,7 @@ export default function AddProductPage() {
   const changeStock = (id: string, amount: number) => {
     setStock((current) => ({
       ...current,
-      [id]: Math.max(0, current[id] + amount),
+      [id]: Math.max(0, (current[id] ?? 0) + amount),
     }));
   };
 
@@ -94,16 +121,23 @@ export default function AddProductPage() {
     setPhoto(null);
     setPrices(EMPTY_PRICES);
     setPriceBreaks([]);
-    setStock(EMPTY_STOCK);
+    setStock({});
     setErrors({});
+    setSaveError("");
+    setSavedId(null);
   };
 
-  // collect everything, returns true if it was ready to save
-  const collectProduct = () => {
-    // the name and the retail price are needed, note down what is wrong
+  // check the form and get the product ready, returns null if it is not ready
+  const collectProduct = (): NewProductInput | null => {
+    setSaveError("");
+
+    // the name, the category and the retail price are needed, note down what is wrong
     const newErrors: Errors = {};
     if (name.trim() === "") {
       newErrors.name = "Enter the product name";
+    }
+    if (category === "") {
+      newErrors.category = "Choose a category";
     }
     if (!(Number(prices.retail.replace(/,/g, "")) > 0)) {
       newErrors.retail = "Enter a retail price above ₦0";
@@ -113,37 +147,105 @@ export default function AddProductPage() {
     // if anything is wrong, stop here, scroll to it and do not save
     if (Object.keys(newErrors).length > 0) {
       setSaveClicks((count) => count + 1);
-      return false;
+      return null;
     }
 
-    const product = {
-      name,
-      soldBy,
-      category,
-      photo,
-      prices,
-      priceBreaks,
-      openingStock: stock,
-    };
+    // check the photo now, so we never save a product and then fail on its photo
+    if (
+      photo &&
+      (!PHOTO_TYPES.includes(photo.type) || photo.size > MAX_PHOTO_SIZE)
+    ) {
+      setSaveError("The photo must be a JPG, PNG or WEBP, and under 5MB.");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return null;
+    }
 
-    // TODO: send to the backend
-    console.log("Saving product:", product);
-    return true;
+    // the Retail profile from the server, we need its id to send the price
+    const retailProfile = profiles?.find(
+      (profile: PriceProfile) => profile.code === "retail",
+    );
+    if (!retailProfile) {
+      setSaveError("Price profiles are still loading. Please try again.");
+      return null;
+    }
+
+    // for now we send the retail price only, as one tier from 1 upwards
+    // TODO: semi-wholesale, bulk and price breaks
+    // TODO: send the opening stock (the numbers in `stock`) once the stocks doc is ready
+    return {
+      name: name.trim(),
+      unit: soldBy,
+      category,
+      prices: [
+        {
+          priceProfileId: retailProfile._id,
+          minQuantity: 1,
+          maxQuantity: null,
+          priceKobo: nairaToKobo(Number(prices.retail)),
+        },
+      ],
+    };
+  };
+
+  // send the photo of a saved product, then run what comes next
+  const addPhoto = async (productId: string, onDone: () => void) => {
+    if (photo) {
+      try {
+        await uploadImage.mutateAsync({ productId, file: photo });
+      } catch (error) {
+        // the product is saved, remember it so the next Save only retries the photo
+        setSavedId(productId);
+        toastApiError(
+          error,
+          "The product was saved, but its photo did not upload",
+        );
+        setSaveError(
+          "The product is saved. Press Save again to try the photo again.",
+        );
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+    setSavedId(null);
+    toast.success("Product saved");
+    onDone();
+  };
+
+  // check the form, send the product to the server, then run what comes next
+  const sendProduct = (onDone: () => void) => {
+    // do nothing if it is already saving, so a double click cannot save twice
+    if (createProduct.isPending || uploadImage.isPending) return;
+
+    // the product is already saved, only its photo is left
+    if (savedId) {
+      addPhoto(savedId, onDone);
+      return;
+    }
+
+    const product = collectProduct();
+    if (!product) return;
+
+    createProduct.mutate(product, {
+      onSuccess: (saved) => addPhoto(saved.id, onDone),
+      // show what the server said, as a toast
+      onError: (error: unknown) => toastApiError(error),
+    });
   };
 
   // save, then go back to the products list
-  const saveProduct = () => {
-    if (collectProduct()) navigate("/products");
-  };
+  const saveProduct = () => sendProduct(() => navigate("/products"));
 
   // save, then clear the form for the next product
-  const saveAndAddAnother = () => {
-    if (collectProduct()) resetForm();
-  };
+  const saveAndAddAnother = () => sendProduct(resetForm);
 
   return (
     <div className="flex flex-col gap-[31px] px-1 pb-10 sm:px-0 lg:gap-[42px] lg:pb-0">
       <AddProductHeader />
+
+      {/* a message from the page, only when something needs fixing */}
+      {saveError && (
+        <p className="text-[14px] leading-[1.3] text-[#B42318]">{saveError}</p>
+      )}
 
       {/* the form on the left, the preview and save buttons on the right */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_364.26px] lg:gap-[16.23px]">
@@ -156,7 +258,8 @@ export default function AddProductPage() {
             soldBy={soldBy}
             onSoldByChange={setSoldBy}
             category={category}
-            onCategoryChange={setCategory}
+            onCategoryChange={changeCategory}
+            categoryError={errors.category}
             photo={photo}
             onPhotoChange={setPhoto}
           />

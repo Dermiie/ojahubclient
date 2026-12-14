@@ -273,7 +273,7 @@ const routes: RouteObject[] = [
                 },
               },
               {
-                path: 'products/price-profile',
+                path: 'products/:productId/price-profile',
                 lazy: async () => {
                   const { default: Component } =
                     await import('@/features/products/price-profile-page');
