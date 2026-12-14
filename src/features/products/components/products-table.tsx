@@ -1,6 +1,7 @@
 // The products table: the header row, then one row for each product. On mobile it is a card for each product instead.
 import type { CSSProperties, MouseEvent } from "react";
 import { Link } from "react-router";
+import boxIcon from "../assets/icons/box.svg";
 import type { Product, StockLocation } from "../types";
 
 // the columns: product, price, one for each location, total, status, delete button
@@ -32,6 +33,32 @@ function getLowAt(product: Product, locations: StockLocation[]) {
     const qty = product.stock[location.id] ?? 0;
     return qty > 0 && qty < product.lowStockLevel;
   });
+}
+
+// the small photo of a product, or a soft green box with an icon when it has no photo
+function ProductThumb({
+  src,
+  boxClass,
+  iconClass,
+}: {
+  src?: string;
+  // the size and the round corners of the thumbnail
+  boxClass: string;
+  // the size of the icon when there is no photo
+  iconClass: string;
+}) {
+  if (src) {
+    return (
+      <img src={src} alt="" className={`${boxClass} shrink-0 object-cover`} />
+    );
+  }
+  return (
+    <div
+      className={`${boxClass} flex shrink-0 items-center justify-center bg-primary-subtle`}
+    >
+      <img src={boxIcon} alt="" className={`${iconClass} opacity-70`} />
+    </div>
+  );
 }
 
 // a simple bin icon (no delete icon in the design yet)
@@ -109,10 +136,10 @@ export default function ProductsTable({
               <div
                 className={`${CELL} flex items-center gap-[12.4px] px-[24.805px] py-[12.4px]`}
               >
-                <img
+                <ProductThumb
                   src={product.image}
-                  alt=""
-                  className="size-[45.48px] shrink-0 rounded-[13.44px] object-cover"
+                  boxClass="size-[45.48px] rounded-[13.44px]"
+                  iconClass="size-[24px]"
                 />
                 <div className="flex flex-col gap-[2.07px]">
                   <span className="text-[16px] font-medium leading-[1.3] tracking-[-0.02em] text-[#101A14]">
@@ -204,10 +231,10 @@ export default function ProductsTable({
               className="flex items-center gap-3 rounded-[22px] border border-border-default p-3"
             >
               {/* photo */}
-              <img
+              <ProductThumb
                 src={product.image}
-                alt=""
-                className="size-14 shrink-0 rounded-[16px] object-cover"
+                boxClass="size-14 rounded-[16px]"
+                iconClass="size-7"
               />
 
               {/* name, price and stock */}
