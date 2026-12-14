@@ -10,6 +10,8 @@ type Props = {
   retailPrice: string;
   // bundle, yard or piece
   unit: string;
+  // true while the product is being sent to the server
+  saving?: boolean;
   onSave: () => void;
   onSaveAndAddAnother: () => void;
 };
@@ -19,6 +21,7 @@ export default function AddProductPreview({
   photo,
   retailPrice,
   unit,
+  saving = false,
   onSave,
   onSaveAndAddAnother,
 }: Props) {
@@ -104,20 +107,23 @@ export default function AddProductPreview({
           </p>
         </div>
 
+        {/* both buttons are locked while saving, so nobody clicks twice */}
         <div className="flex flex-col gap-[14px]">
           <button
             type="button"
             onClick={onSave}
-            className="flex h-[50px] w-full items-center justify-center rounded-[60px] bg-primary-base px-[10px] py-3 text-[14px] font-bold leading-[1.3] text-white"
+            disabled={saving}
+            className="flex h-[50px] w-full items-center justify-center rounded-[60px] bg-primary-base px-[10px] py-3 text-[14px] font-bold leading-[1.3] text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save product
+            {saving ? "Saving..." : "Save product"}
           </button>
           <button
             type="button"
             onClick={onSaveAndAddAnother}
-            className="flex h-[50px] w-full items-center justify-center rounded-[60px] border border-primary-base px-[10px] py-3 text-[14px] font-bold leading-[1.3] text-primary-base"
+            disabled={saving}
+            className="flex h-[50px] w-full items-center justify-center rounded-[60px] border border-primary-base px-[10px] py-3 text-[14px] font-bold leading-[1.3] text-primary-base disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Save and add another
+            {saving ? "Saving..." : "Save and add another"}
           </button>
         </div>
       </div>

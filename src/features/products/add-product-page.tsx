@@ -37,6 +37,8 @@ export default function AddProductPage() {
   // sends the new product and then its photo to the server
   const createProduct = useCreateProduct();
   const uploadImage = useUploadProductImage();
+  // true while the product or its photo is being sent, the save buttons use this
+  const saving = createProduct.isPending || uploadImage.isPending;
   // the price profiles from the server, we need the Retail one
   const { data: profiles } = usePriceProfiles();
   // a message at the top of the page, empty when all is fine
@@ -214,7 +216,7 @@ export default function AddProductPage() {
   // check the form, send the product to the server, then run what comes next
   const sendProduct = (onDone: () => void) => {
     // do nothing if it is already saving, so a double click cannot save twice
-    if (createProduct.isPending || uploadImage.isPending) return;
+    if (saving) return;
 
     // the product is already saved, only its photo is left
     if (savedId) {
@@ -286,6 +288,7 @@ export default function AddProductPage() {
           photo={photo}
           retailPrice={prices.retail}
           unit={soldBy}
+          saving={saving}
           onSave={saveProduct}
           onSaveAndAddAnother={saveAndAddAnother}
         />
@@ -300,6 +303,7 @@ export default function AddProductPage() {
 
       {/* the save buttons at the bottom on mobile */}
       <AddProductBottomBar
+        saving={saving}
         onSave={saveProduct}
         onSaveAndAddAnother={saveAndAddAnother}
       />
