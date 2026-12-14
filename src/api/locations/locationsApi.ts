@@ -136,7 +136,7 @@ export const useLocations = (params: LocationsParams = {}) =>
   });
 
 // for one location's products, it waits until there is an id
-export const useLocation = (
+export const useLocationDetail = (
   locationId?: string,
   params: LocationDetailParams = {},
 ) =>
@@ -144,6 +144,8 @@ export const useLocation = (
     queryKey: locationKeys.detail(locationId ?? '', params),
     queryFn: () => getLocation(locationId as string, params),
     enabled: Boolean(locationId),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === locationId ? previous : undefined,
   });
 
 // ---------- Locations in the shape the Products screens use ----------

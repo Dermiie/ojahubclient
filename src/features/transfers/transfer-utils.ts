@@ -1,4 +1,4 @@
-import type { Transfer, TransferItem } from '@/features/transfers/transfersApi';
+import type { Transfer, TransferItem } from '@/api/transfers/transfersApi';
 
 function clockTime(date: Date): string {
   const hours = date.getHours();
@@ -47,6 +47,14 @@ export function formatLongTime(isoDate: string): string {
 // "Super Wax x 40 · Hollandis x 20"
 export function formatItems(items: TransferItem[]): string {
   return items.map((item) => `${item.name} x ${item.quantity}`).join(' · ');
+}
+
+// The line under a card: item names when we have them (details),
+// otherwise the counts the list gives ("2 products · 10 units")
+export function formatTransferItems(transfer: Transfer): string {
+  if (transfer.items.length > 0) return formatItems(transfer.items);
+  const products = `${transfer.itemsCount} product${transfer.itemsCount === 1 ? '' : 's'}`;
+  return `${products} · ${transfer.totalUnits} units`;
 }
 
 export function totalQuantity(items: TransferItem[]): number {
