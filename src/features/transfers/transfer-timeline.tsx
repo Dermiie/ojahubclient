@@ -1,8 +1,5 @@
 import { Check, Truck } from 'lucide-react';
-import type {
-  Transfer,
-  TransferStatus,
-} from '@/features/transfers/transfersApi';
+import type { Transfer, TransferStatus } from '@/api/transfers/transfersApi';
 import { formatTransferTime, totalQuantity } from './transfer-utils';
 
 type StepState = 'done' | 'current' | 'upcoming';

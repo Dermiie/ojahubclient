@@ -6,7 +6,7 @@ import {
   useConfirmTransferReceived,
   useTransfers,
   type TransferStatus,
-} from '@/features/transfers/transfersApi';
+} from '@/api/transfers/transfersApi';
 import moveStockIcon from '@/assets/icons/move-stock.svg';
 import noTransfersIllustration from '@/assets/icons/no-transfers.svg';
 import StockTabs from '@/routes/Dashboard/stock-tabs';

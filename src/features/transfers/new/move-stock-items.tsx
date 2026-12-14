@@ -2,7 +2,7 @@ import { Minus, Plus, X } from 'lucide-react';
 import {
   DEFAULT_UNIT,
   type LocationProduct,
-} from '@/features/transfers/transfersApi';
+} from '@/api/transfers/transfersApi';
 import ProductThumb from './product-thumb';
 
 export interface MoveItem {

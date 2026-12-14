@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
-import type {
-  Transfer,
-  TransferStatus,
-} from '@/features/transfers/transfersApi';
 import StatusBadge from './status-badge';
 import { formatItems, formatTransferTime, newestFirst } from './transfer-utils';
+import type { Transfer, TransferStatus } from '@/api/transfers/transfersApi';
 
 type Filter = 'all' | TransferStatus;
 

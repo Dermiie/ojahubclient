@@ -1,4 +1,4 @@
-import type { TransferStatus } from '@/features/transfers/transfersApi';
+import type { TransferStatus } from '@/api/transfers/transfersApi';
 
 const STATUS_STYLES: Record<
   TransferStatus,

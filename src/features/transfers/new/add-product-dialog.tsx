@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Plus, Search } from 'lucide-react';
 import { Link } from 'react-router';
-import type { LocationProduct } from '@/features/transfers/transfersApi';
+import type { LocationProduct } from '@/api/transfers/transfersApi';
 import Modal from './modal';
 import ProductThumb from './product-thumb';
 
