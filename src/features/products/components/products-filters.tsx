@@ -5,7 +5,7 @@ import searchIcon from "../assets/icons/search.svg";
 import dropdownIcon from "../assets/icons/dropdown.svg";
 import dropdownMobileIcon from "../assets/icons/dropdown-mobile.svg";
 import pinIcon from "../assets/icons/pin.svg";
-import { LOCATIONS } from "../data/sample-data";
+import { useStockLocations } from "@/api/locations/locationsApi";
 import type { StockFilter } from "../types";
 
 export default function ProductsFilters({
@@ -29,10 +29,13 @@ export default function ProductsFilters({
   const notPickedStyle =
     "border border-border-default bg-background-main text-text-primary";
 
+  // the locations from the server, empty until they load
+  const { data: locations = [] } = useStockLocations();
+
   // is the location list open or closed (only this row cares, so it stays here)
   const [isOpen, setIsOpen] = useState(false);
   // the location that is picked, so we can show its name on the button
-  const pickedLocation = LOCATIONS.find(
+  const pickedLocation = locations.find(
     (location) => location.id === locationId,
   );
 
@@ -93,7 +96,7 @@ export default function ProductsFilters({
               >
                 All locations
               </button>
-              {LOCATIONS.map((location) => (
+              {locations.map((location) => (
                 <button
                   key={location.id}
                   type="button"
