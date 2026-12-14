@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 
 import {
   House,
@@ -139,6 +139,7 @@ export default function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
 
   return (
     <>
@@ -244,7 +245,10 @@ export default function Sidebar({
 
             <div className="h-[5px] w-full rounded-full border border-[#8A5A33] bg-[#8A5A33] shortest:hidden" />
 
-            <button className="text-left text-xs font-semibold text-[#8A5A33] hover:underline">
+            <button
+              className="text-left text-xs font-semibold text-[#8A5A33] hover:underline"
+              onClick={() => navigate('/onboarding/step-four')}
+            >
               Manage plan
             </button>
           </div>
