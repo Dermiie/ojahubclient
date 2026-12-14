@@ -14,6 +14,23 @@ import type { PriceProfile } from './priceProfilesApi';
 
 // ---------- Types (from the Product API doc) ----------
 
+// one price tier we send when creating (money in kobo)
+export interface NewPrice {
+  priceProfileId: string;
+  minQuantity: number;
+  // the last tier has no top, so it is null
+  maxQuantity: number | null;
+  priceKobo: number;
+}
+
+// what we send to the server to create a product
+export interface NewProductInput {
+  name: string;
+  unit: string;
+  category: string;
+  prices: NewPrice[];
+}
+
 // one price tier as the server sends it, the money is in kobo
 export interface ApiPrice {
   priceProfileId: string;
@@ -200,24 +217,6 @@ export const useProduct = (productId?: string) => {
 };
 
 // ---------- Creating a product ----------
-
-// one price tier we send when creating (money in kobo)
-export interface NewPrice {
-  priceProfileId: string;
-  minQuantity: number;
-  // the last tier has no top, so it is null
-  maxQuantity: number | null;
-  priceKobo: number;
-}
-
-// what we send to the server to create a product
-export interface NewProductInput {
-  name: string;
-  unit: string;
-  category: string;
-  prices: NewPrice[];
-}
-
 // send the new product to the server
 export async function createProduct(input: NewProductInput): Promise<Product> {
   const { data } = await api.post<ProductResponse>('/api/products', input);
