@@ -1,9 +1,13 @@
-// Everything for talking to the locations API lives in this file.
-import { useQuery } from "@tanstack/react-query";
-import { api, type ApiSuccess } from "@/api/api";
-import type { StockLocation } from "@/features/products/types";
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { api, type ApiSuccess } from '../api';
+import type { Location, LocationInput } from '../onboarding/onboarding';
+import type { StockLocation } from '@/features/products/types';
 
-// ---------- Types (from the Locations API doc) ----------
+export type { Location, LocationInput };
+
+interface CreateLocationResult {
+  location: Location;
+}
 
 // the stock summary the server gives for each location
 export interface LocationStock {
@@ -16,7 +20,7 @@ export interface LocationStock {
 export interface ApiLocation {
   _id: string;
   name: string;
-  type: "shop" | "warehouse";
+  type: 'shop' | 'warehouse';
   address: string;
   isDefault: boolean;
   isActive: boolean;
@@ -25,10 +29,10 @@ export interface ApiLocation {
 
 // how the server describes the stock of one product at a location
 export type StockStatus =
-  | "out_of_stock"
-  | "low_stock"
-  | "getting_low"
-  | "in_stock";
+  | 'out_of_stock'
+  | 'low_stock'
+  | 'getting_low'
+  | 'in_stock';
 
 // one product stocked at a location
 export interface LocationItem {
@@ -51,7 +55,7 @@ export interface LocationPagination {
 
 // what we can ask the list for, all optional
 export interface LocationsParams {
-  type?: "shop" | "warehouse";
+  type?: 'shop' | 'warehouse';
   isActive?: boolean;
 }
 
@@ -74,11 +78,19 @@ type LocationResponse = ApiSuccess<LocationDetail>;
 
 // ---------- Request functions ----------
 
+export async function createLocation(input: LocationInput): Promise<Location> {
+  const { data } = await api.post<ApiSuccess<CreateLocationResult>>(
+    '/api/locations',
+    input,
+  );
+  return data.body.location;
+}
+
 // the list of locations, the default one comes first
 export async function getLocations(
   params: LocationsParams = {},
 ): Promise<ApiLocation[]> {
-  const { data } = await api.get<LocationsResponse>("/api/locations", {
+  const { data } = await api.get<LocationsResponse>('/api/locations', {
     params,
   });
   return data.body.locations;
@@ -100,11 +112,21 @@ export async function getLocation(
 
 // names the saved answers, so the app can remember and refresh them
 export const locationKeys = {
-  all: ["locations"] as const,
-  list: (params: LocationsParams) => ["locations", "list", params] as const,
+  all: ['locations'] as const,
+  list: (params: LocationsParams) => ['locations', 'list', params] as const,
   detail: (locationId: string, params: LocationDetailParams) =>
-    ["locations", "detail", locationId, params] as const,
+    ['locations', 'detail', locationId, params] as const,
 };
+
+export function useCreateLocation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createLocation,
+    // Any cached location lists are now out of date, so they refetch next time
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: locationKeys.all }),
+  });
+}
 
 // for the location dropdown and the table columns
 export const useLocations = (params: LocationsParams = {}) =>
@@ -119,7 +141,7 @@ export const useLocation = (
   params: LocationDetailParams = {},
 ) =>
   useQuery({
-    queryKey: locationKeys.detail(locationId ?? "", params),
+    queryKey: locationKeys.detail(locationId ?? '', params),
     queryFn: () => getLocation(locationId as string, params),
     enabled: Boolean(locationId),
   });
