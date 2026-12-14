@@ -3,66 +3,10 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import moveTruckLogo from '@/assets/locations/moveTruck logo.svg';
 import emptyStateLogo from '@/assets/locations/EmptyStateLogo.svg';
+import { useLocations, type ApiLocation } from '@/api/locations/locationsApi';
+import { parseApiError } from '@/api/api';
 
-// Location type
-type LocationType = 'shop' | 'warehouse';
-
-// Location data
-interface StockLocation {
-  id: string;
-  name: string;
-  type: LocationType;
-  address: string;
-  items: number;
-  value: number;
-  runningLow: number;
-  isMain?: boolean;
-}
-
-// Temporary location data
-const LOCATIONS: StockLocation[] = [
-  // {
-  //   id: "1",
-  //   name: "Balogun Stall 3",
-  //   type: "shop",
-  //   address: "Line 4, beside the gate",
-  //   items: 32,
-  //   value: 780_000,
-  //   runningLow: 2,
-  //   isMain: true,
-  // },
-  // {
-  //   id: "2",
-  //   name: "Maza Maza Warehouse",
-  //   type: "warehouse",
-  //   address: "Old Ojo Road",
-  //   items: 201,
-  //   value: 3_400_000,
-  //   runningLow: 0,
-  // },
-  // {
-  //   id: "3",
-  //   name: "Trade Fair Shop B12",
-  //   type: "shop",
-  //   address: "ASPAMDA, Trade Fair",
-  //   items: 14,
-  //   value: 630_000,
-  //   runningLow: 0,
-  // },
-];
-
-// Format stock value
-const formatNaira = (value: number) => {
-  if (value >= 100_000) {
-    return `₦${(value / 1_000_000).toFixed(2)}m`;
-  }
-
-  if (value >= 1_000) {
-    return `₦${Math.round(value / 1_000)}k`;
-  }
-
-  return `₦${value}`;
-};
+type StockLocation = ApiLocation;
 
 // Reusable statistic
 const Stat = ({
@@ -88,7 +32,7 @@ const LocationCard = ({
   location: StockLocation;
   onClick: () => void;
 }) => {
-  const isMain = location.isMain;
+  const isMain = location.isDefault;
   const isWarehouse = location.type === 'warehouse';
 
   const Icon = isWarehouse ? Warehouse : Store;
@@ -158,14 +102,19 @@ const LocationCard = ({
         <div
           className={`mt-4 grid grid-cols-3 gap-2 border-t pt-3 ${dividerStyle}`}
         >
-          <Stat value={location.items} label="items" muted={mutedStyle} />
+          {/* the server gives counts only, no money value yet */}
           <Stat
-            value={formatNaira(location.value)}
-            label="value"
+            value={location.stock.productCount}
+            label="products"
             muted={mutedStyle}
           />
           <Stat
-            value={location.runningLow}
+            value={location.stock.totalUnits}
+            label="units"
+            muted={mutedStyle}
+          />
+          <Stat
+            value={location.stock.lowStockCount}
             label="running low"
             muted={mutedStyle}
           />
@@ -236,6 +185,39 @@ const EmptyLocations = ({ onClick }: { onClick: () => void }) => (
   </section>
 );
 
+// Grey placeholder cards while the locations load
+const LoadingLocations = () => (
+  <section
+    aria-label="Loading locations"
+    aria-busy="true"
+    className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+  >
+    {[1, 2, 3].map((item) => (
+      <div
+        key={item}
+        className="h-[170px] animate-pulse rounded-2xl bg-background-card"
+      />
+    ))}
+  </section>
+);
+
+// Shown when the locations could not be loaded
+const LocationsError = ({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) => (
+  <section className="flex flex-col items-center gap-3 rounded-2xl border border-border-default px-4 py-10 text-center">
+    <p className="text-sm text-text-primary">Could not load your locations.</p>
+    <p className="text-xs text-text-secondary">{message}</p>
+    <Button variant="outline" className="rounded-full" onClick={onRetry}>
+      Try again
+    </Button>
+  </section>
+);
+
 // Stock navigation tabs
 const TABS = ['Products', 'Locations', 'Transfers'];
 
@@ -243,6 +225,13 @@ const TABS = ['Products', 'Locations', 'Transfers'];
 const Locations = () => {
   const navigate = useNavigate();
   const activeTab = 'Locations';
+  const {
+    data: locations = [],
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useLocations({ isActive: true });
 
   const handleAddLocation = () => {
     navigate('/locations/new');
@@ -305,18 +294,25 @@ const Locations = () => {
       </div>
 
       {/* Locations content */}
-      {LOCATIONS.length === 0 ? (
+      {isPending ? (
+        <LoadingLocations />
+      ) : isError ? (
+        <LocationsError
+          message={parseApiError(error).message}
+          onRetry={() => refetch()}
+        />
+      ) : locations.length === 0 ? (
         <EmptyLocations onClick={handleAddLocation} />
       ) : (
         <section
           aria-label="Stock locations"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
-          {LOCATIONS.map((location) => (
+          {locations.map((location) => (
             <LocationCard
-              key={location.id}
+              key={location._id}
               location={location}
-              onClick={() => navigate(`/locations/${location.id}`)}
+              onClick={() => navigate(`/locations/${location._id}`)}
             />
           ))}
 
