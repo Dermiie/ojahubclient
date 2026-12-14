@@ -1,75 +1,145 @@
-// Shown on the Products page when there are no products yet
+// Shown on the Products page when there are no products yet, or when a search finds nothing
 import { useNavigate } from "react-router";
 import emptyIllustration from "../assets/icons/empty-products.svg";
 import addIcon from "../assets/icons/add.svg";
 import { Button } from "@/components/ui/button";
 
-export default function ProductsEmptyState() {
+// all of these are optional, with nothing given it shows the "No products yet" design
+type Props = {
+  // the big line
+  title?: string;
+  // the grey line under it
+  message?: string;
+  // the words on the button, the same on desktop and mobile
+  buttonLabel?: string;
+  // what the button does, by default it opens the Add product form
+  onButtonClick?: () => void;
+  // the plus icon on the button
+  showAddIcon?: boolean;
+  // a smaller version, for when a search finds nothing
+  compact?: boolean;
+};
+
+export default function ProductsEmptyState({
+  title = "No products yet",
+  message = "Add what you sell, with your retail and wholesale prices. Each product takes about a minute.",
+  buttonLabel,
+  onButtonClick,
+  showAddIcon = true,
+  compact = false,
+}: Props) {
   // lets the button take the user to another page
   const navigate = useNavigate();
+  const handleClick = onButtonClick ?? (() => navigate("/products/new"));
 
   return (
     <>
       {/* desktop view: a dashed card with the picture, the message and the button */}
-      <div className="hidden flex-col items-center rounded-[28px] border border-dashed border-[#C9CFCC] px-8 py-14 lg:flex">
+      <div
+        className={`hidden flex-col items-center rounded-[28px] border border-dashed border-[#C9CFCC] lg:flex ${
+          compact ? "px-6 py-8" : "px-8 py-14"
+        }`}
+      >
         {/* the picture */}
-        <img src={emptyIllustration} alt="" className="h-[187px] w-[250px]" />
+        <img
+          src={emptyIllustration}
+          alt=""
+          className={compact ? "h-[110px] w-[147px]" : "h-[187px] w-[250px]"}
+        />
 
         {/* the title */}
-        <div className="pt-[21px]">
-          <h2 className="text-[26px] font-bold leading-[31.2px] tracking-[-0.6px] text-[#101A14]">
-            No products yet
+        <div className={compact ? "pt-[12px]" : "pt-[21px]"}>
+          <h2
+            className={`text-center font-bold tracking-[-0.6px] text-[#101A14] ${
+              compact
+                ? "text-[20px] leading-[26px]"
+                : "text-[26px] leading-[31.2px]"
+            }`}
+          >
+            {title}
           </h2>
         </div>
 
         {/* the grey line under the title */}
-        <div className="max-w-[480px] px-[5.11px] pt-[8.9px]">
-          <p className="text-center text-[16px] leading-[24.8px] text-[#4A5650]">
-            Add what you sell, with your retail and wholesale prices. Each
-            product takes about a minute.
+        <div
+          className={`max-w-[480px] px-[5.11px] ${compact ? "pt-[6px]" : "pt-[8.9px]"}`}
+        >
+          <p
+            className={`text-center text-[#4A5650] ${
+              compact
+                ? "text-[14px] leading-[20px]"
+                : "text-[16px] leading-[24.8px]"
+            }`}
+          >
+            {message}
           </p>
         </div>
 
-        {/* Add product opens the Add product form */}
-        <div className="pt-[22px]">
+        {/* the button */}
+        <div className={compact ? "pt-[16px]" : "pt-[22px]"}>
           <Button
-            onClick={() => navigate("/products/new")}
-            className="h-[46px] gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] tracking-[-0.02em]"
+            onClick={handleClick}
+            className={`gap-1.5 whitespace-nowrap rounded-full px-3 tracking-[-0.02em] ${
+              compact ? "h-[40px] text-[14px]" : "h-[46px] text-[16px]"
+            }`}
           >
-            <img src={addIcon} alt="" className="size-5" />
-            Add product
+            {showAddIcon && <img src={addIcon} alt="" className="size-5" />}
+            {buttonLabel ?? "Add product"}
           </Button>
         </div>
       </div>
 
       {/* mobile view: no card, a smaller picture and text, and the button says Add products */}
-      <div className="flex flex-col items-center px-1 pb-3 pt-7 lg:hidden">
+      <div
+        className={`flex flex-col items-center px-1 pb-3 lg:hidden ${
+          compact ? "pt-4" : "pt-7"
+        }`}
+      >
         {/* the picture */}
-        <img src={emptyIllustration} alt="" className="h-[150px] w-[200px]" />
+        <img
+          src={emptyIllustration}
+          alt=""
+          className={compact ? "h-[100px] w-[133px]" : "h-[150px] w-[200px]"}
+        />
 
         {/* the title */}
-        <div className="pt-[15px]">
-          <h2 className="text-[22px] font-bold leading-[26.4px] tracking-[-0.6px] text-[#101A14]">
-            No products yet
+        <div className={compact ? "pt-[10px]" : "pt-[15px]"}>
+          <h2
+            className={`text-center font-bold tracking-[-0.6px] text-[#101A14] ${
+              compact
+                ? "text-[18px] leading-[22px]"
+                : "text-[22px] leading-[26.4px]"
+            }`}
+          >
+            {title}
           </h2>
         </div>
 
         {/* the grey line under the title */}
-        <div className="px-[6px] pt-[9.13px]">
-          <p className="text-center text-[15px] leading-[23.25px] text-[#4A5650]">
-            Add what you sell, with your retail and wholesale prices. Each
-            product takes about a minute.
+        <div
+          className={`px-[6px] ${compact ? "pt-[6px]" : "pt-[9.13px]"}`}
+        >
+          <p
+            className={`text-center text-[#4A5650] ${
+              compact
+                ? "text-[14px] leading-[20px]"
+                : "text-[15px] leading-[23.25px]"
+            }`}
+          >
+            {message}
           </p>
         </div>
 
-        {/* Add products opens the Add product form */}
-        <div className="pt-[22px]">
+        {/* the button */}
+        <div className={compact ? "pt-[16px]" : "pt-[22px]"}>
           <Button
-            onClick={() => navigate("/products/new")}
-            className="h-[46px] gap-1.5 whitespace-nowrap rounded-full px-3 text-[16px] tracking-[-0.02em]"
+            onClick={handleClick}
+            className={`gap-1.5 whitespace-nowrap rounded-full px-3 tracking-[-0.02em] ${
+              compact ? "h-[40px] text-[14px]" : "h-[46px] text-[16px]"
+            }`}
           >
-            <img src={addIcon} alt="" className="size-5" />
-            Add products
+            {showAddIcon && <img src={addIcon} alt="" className="size-5" />}
+            {buttonLabel ?? "Add products"}
           </Button>
         </div>
       </div>
