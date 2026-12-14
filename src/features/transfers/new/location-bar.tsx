@@ -1,25 +1,25 @@
-import { useState } from "react";
-import { ArrowUpDown, Check, ChevronDown, MapPin, Plus } from "lucide-react";
-import { Link } from "react-router";
-import warehouseIcon from "@/assets/icons/warehouse.svg";
-import storeIcon from "@/assets/icons/store.svg";
+import { useState } from 'react';
+import { ArrowUpDown, Check, ChevronDown, MapPin, Plus } from 'lucide-react';
+import { Link } from 'react-router';
+import warehouseIcon from '@/assets/icons/warehouse.svg';
+import storeIcon from '@/assets/icons/store.svg';
 import type {
   LocationKind,
   StockLocation,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import Modal from "./modal";
+} from '@/features/transfers/transfersApi';
+import Modal from './modal';
 
 const KIND_LABEL: Record<LocationKind, string> = {
-  warehouse: "Warehouse",
-  main_shop: "Main shop",
-  shop: "Shop",
+  warehouse: 'Warehouse',
+  main_shop: 'Main shop',
+  shop: 'Shop',
 };
 
 // The warehouse (Maza Maza) has its own icon; every kind of shop uses the store icon
 function LocationGlyph({ kind }: { kind: LocationKind }) {
   return (
     <img
-      src={kind === "warehouse" ? warehouseIcon : storeIcon}
+      src={kind === 'warehouse' ? warehouseIcon : storeIcon}
       alt=""
       className="h-5 w-5"
     />
@@ -31,7 +31,7 @@ function LocationIcon({ kind }: { kind: LocationKind }) {
     <span
       aria-hidden="true"
       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-        kind === "warehouse" ? "bg-[#F8EFE4]" : "bg-primary-subtle"
+        kind === 'warehouse' ? 'bg-[#F8EFE4]' : 'bg-primary-subtle'
       }`}
     >
       <LocationGlyph kind={kind} />
@@ -40,13 +40,13 @@ function LocationIcon({ kind }: { kind: LocationKind }) {
 }
 
 interface LocationBoxProps {
-  label: "From" | "To";
+  label: 'From' | 'To';
   location?: StockLocation;
   onClick: () => void;
 }
 
 function LocationBox({ label, location, onClick }: LocationBoxProps) {
-  const isFrom = label === "From";
+  const isFrom = label === 'From';
 
   return (
     <button
@@ -54,8 +54,8 @@ function LocationBox({ label, location, onClick }: LocationBoxProps) {
       onClick={onClick}
       className={`flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left md:py-2.5 ${
         isFrom
-          ? "bg-[#F8EFE4] md:rounded-r-none md:pr-8"
-          : "bg-primary-subtle md:rounded-l-none md:pl-8"
+          ? 'bg-[#F8EFE4] md:rounded-r-none md:pr-8'
+          : 'bg-primary-subtle md:rounded-l-none md:pl-8'
       }`}
     >
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-background-main text-icon-grey md:h-9 md:w-9">
@@ -68,12 +68,12 @@ function LocationBox({ label, location, onClick }: LocationBoxProps) {
 
       <span className="min-w-0 flex-1">
         <span
-          className={`block text-b3-regular ${isFrom ? "text-[#8A5A2B]" : "text-primary-base"}`}
+          className={`block text-b3-regular ${isFrom ? 'text-[#8A5A2B]' : 'text-primary-base'}`}
         >
           {label}
         </span>
         <span className="block truncate text-b2-regular font-semibold text-text-primary md:text-[13px]">
-          {location ? location.name : "Choose a location"}
+          {location ? location.name : 'Choose a location'}
         </span>
       </span>
 
@@ -103,17 +103,17 @@ export default function LocationBar({
   onChangeTo,
   onSwap,
 }: LocationBarProps) {
-  const [picking, setPicking] = useState<"from" | "to" | null>(null);
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null);
 
   const from = locations.find((location) => location.id === fromId);
   const to = locations.find((location) => location.id === toId);
 
   // The popup shows the current choice with a tick, and blocks the other side's choice
-  const selectedId = picking === "from" ? fromId : toId;
-  const blockedId = picking === "from" ? toId : fromId;
+  const selectedId = picking === 'from' ? fromId : toId;
+  const blockedId = picking === 'from' ? toId : fromId;
 
   const choose = (id: string) => {
-    if (picking === "from") onChangeFrom(id);
+    if (picking === 'from') onChangeFrom(id);
     else onChangeTo(id);
     setPicking(null);
   };
@@ -124,7 +124,7 @@ export default function LocationBar({
         <LocationBox
           label="From"
           location={from}
-          onClick={() => setPicking("from")}
+          onClick={() => setPicking('from')}
         />
 
         <button
@@ -139,7 +139,7 @@ export default function LocationBar({
         <LocationBox
           label="To"
           location={to}
-          onClick={() => setPicking("to")}
+          onClick={() => setPicking('to')}
         />
       </div>
 
@@ -169,7 +169,7 @@ export default function LocationBar({
                     </span>
                     <span className="block text-b3-regular text-text-secondary">
                       {KIND_LABEL[location.kind]} · {location.itemCount} items
-                      {isBlocked ? " · already chosen" : ""}
+                      {isBlocked ? ' · already chosen' : ''}
                     </span>
                   </span>
 

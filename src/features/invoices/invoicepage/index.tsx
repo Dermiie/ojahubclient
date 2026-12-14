@@ -1,6 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, Plus, FileText, ChevronRight, X, Receipt } from 'lucide-react';
+import {
+  Search,
+  Plus,
+  FileText,
+  ChevronRight,
+  ChevronLeft,
+  X,
+  Receipt,
+} from 'lucide-react';
 import { Link } from 'react-router';
 
 import {
@@ -15,6 +23,8 @@ import {
 import type { Invoice } from '@/lib/invoices';
 
 type InvoiceFilter = 'All' | Invoice['status'] | 'Outstanding';
+
+const INVOICES_PER_PAGE = 5;
 
 const statusStyles: Record<Invoice['status'], string> = {
   Waiting: 'bg-background-muted text-text-secondary',
@@ -77,6 +87,7 @@ export default function InvoicesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [activeStatus, setActiveStatus] = useState<InvoiceFilter>('All');
   const [showMobileSearch, setShowMobileSearch] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const {
     data: invoices = [],
@@ -181,11 +192,67 @@ export default function InvoicesPage() {
     });
   }, [invoices, customerMap, activeStatus, searchTerm]);
 
-  // Group invoices by day (Today, Yesterday...) for the mobile list.
+  // Reset pagination whenever the search or status filter changes.
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, activeStatus, invoices]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredInvoices.length / INVOICES_PER_PAGE),
+  );
+
+  const paginatedInvoices = useMemo(() => {
+    const startIndex = (currentPage - 1) * INVOICES_PER_PAGE;
+    return filteredInvoices.slice(startIndex, startIndex + INVOICES_PER_PAGE);
+  }, [filteredInvoices, currentPage]);
+
+  const firstInvoiceNumber =
+    filteredInvoices.length === 0
+      ? 0
+      : (currentPage - 1) * INVOICES_PER_PAGE + 1;
+
+  const lastInvoiceNumber = Math.min(
+    currentPage * INVOICES_PER_PAGE,
+    filteredInvoices.length,
+  );
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 5) {
+      return Array.from({ length: totalPages }, (_, index) => index + 1);
+    }
+
+    if (currentPage <= 3) {
+      return [1, 2, 3, 4, 'ellipsis' as const, totalPages];
+    }
+
+    if (currentPage >= totalPages - 2) {
+      return [
+        1,
+        'ellipsis' as const,
+        totalPages - 3,
+        totalPages - 2,
+        totalPages - 1,
+        totalPages,
+      ];
+    }
+
+    return [
+      1,
+      'ellipsis' as const,
+      currentPage - 1,
+      currentPage,
+      currentPage + 1,
+      'ellipsis' as const,
+      totalPages,
+    ];
+  }, [currentPage, totalPages]);
+
+  // Group only the current page's invoices by day for the mobile list.
   const groupedInvoices = useMemo(() => {
     const groups: Array<{ day: string; items: Invoice[] }> = [];
 
-    filteredInvoices.forEach((invoice) => {
+    paginatedInvoices.forEach((invoice) => {
       const group = groups.find((item) => item.day === invoice.day);
 
       if (group) {
@@ -196,7 +263,7 @@ export default function InvoicesPage() {
     });
 
     return groups;
-  }, [filteredInvoices]);
+  }, [paginatedInvoices]);
 
   const hasFilters = Boolean(searchTerm) || activeStatus !== 'All';
 
@@ -259,18 +326,14 @@ export default function InvoicesPage() {
       </header>
 
       {/* Summary cards */}
-      {/* Mobile: 2 columns, "Paid today" full width below. From md: 3 in a row.
-          min-w-0 on each card lets long amounts wrap instead of widening the grid. */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {/* Waiting */}
         <button
           type="button"
           onClick={() => setActiveStatus('Waiting')}
           aria-pressed={activeStatus === 'Waiting'}
-          // relative + overflow-hidden keep the decorative arcs inside the card
           className="group relative min-w-0 overflow-hidden rounded-2xl bg-primary-active p-5 text-left text-text-inverse transition hover:shadow-md sm:p-6"
         >
-          {/* Decorative arcs */}
           <div className="pointer-events-none absolute -right-10 -top-16 size-44 rounded-full border border-text-inverse/10" />
           <div className="pointer-events-none absolute -right-3 -top-10 size-28 rounded-full border border-text-inverse/10" />
 
@@ -283,6 +346,7 @@ export default function InvoicesPage() {
               {formatNaira(stats.waitingAmount)}
             </p>
           </div>
+
           <div className="relative mt-4 flex items-center justify-between">
             <span className="text-xs text-text-secondary-inverse">
               {stats.waitingCount}{' '}
@@ -320,6 +384,7 @@ export default function InvoicesPage() {
               className="shrink-0 text-secondary-base transition group-hover:translate-x-1"
             />
           </div>
+
           <span className="mt-2 block text-xs text-secondary-base">
             {stats.outstandingCount}{' '}
             {stats.outstandingCount === 1 ? 'invoice' : 'invoices'}
@@ -332,7 +397,6 @@ export default function InvoicesPage() {
           onClick={() => setActiveStatus('Paid')}
           aria-pressed={activeStatus === 'Paid'}
           className="group col-span-2 min-w-0 rounded-2xl border border-border-default bg-background-main p-5 text-left transition hover:shadow-md sm:p-6 md:col-span-1"
-          // className="group hidden rounded-2xl border border-border-default bg-background-main p-5 text-left transition hover:shadow-md sm:block"
         >
           <span className="block text-xs font-medium text-text-secondary">
             Paid today
@@ -353,6 +417,7 @@ export default function InvoicesPage() {
               className="shrink-0 text-text-tertiary transition group-hover:translate-x-1"
             />
           </div>
+
           <span className="mt-2 block text-xs text-success-base">
             {stats.paidTodayCount}{' '}
             {stats.paidTodayCount === 1 ? 'invoice' : 'invoices'} · all verified
@@ -361,8 +426,6 @@ export default function InvoicesPage() {
       </section>
 
       {/* Search and status filters */}
-      {/* Stacked until xl. Side by side only from xl, where there is room
-          for the search box and all five filters (the sidebar takes 260px from lg). */}
       <section className="flex min-w-0 flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-center">
         {/* Search */}
         <div
@@ -396,7 +459,7 @@ export default function InvoicesPage() {
           )}
         </div>
 
-        {/* Filters: wrap onto a second line on small screens instead of scrolling sideways */}
+        {/* Filters */}
         <div className="min-w-0 xl:flex-none">
           <div className="flex flex-wrap items-center gap-2">
             {filters.map((status) => {
@@ -423,6 +486,7 @@ export default function InvoicesPage() {
                   >
                     {statusCounts[status]}
                   </span>
+
                   {status === 'Waiting' && (
                     <span
                       className={`text-xs sm:hidden ${
@@ -439,7 +503,6 @@ export default function InvoicesPage() {
         </div>
 
         {activeStatus === 'Outstanding' && (
-          // basis-full: on its own line under the search and filters at xl
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary xl:basis-full">
             <span>Showing Part-paid and Owing invoices</span>
 
@@ -538,6 +601,7 @@ export default function InvoicesPage() {
           </div>
         ) : (
           <>
+            {/* Desktop invoice table */}
             <div className="hidden md:block">
               <table className="w-full table-fixed bg-background-main text-left">
                 <thead>
@@ -554,7 +618,7 @@ export default function InvoicesPage() {
                 </thead>
 
                 <tbody className="divide-y divide-border-subtle">
-                  {filteredInvoices.map((invoice) => {
+                  {paginatedInvoices.map((invoice) => {
                     const customerName = getCustomerName(invoice);
                     const amount = getInvoiceTotal(invoice);
 
@@ -573,7 +637,6 @@ export default function InvoicesPage() {
                         </td>
 
                         <td className="px-4 py-4 xl:px-5">
-                          {/* min-w-0 lets the name truncate inside the column */}
                           <div className="flex min-w-0 items-center gap-3">
                             <CustomerAvatar name={customerName} small />
 
@@ -608,7 +671,6 @@ export default function InvoicesPage() {
             </div>
 
             {/* Mobile invoice list grouped by day */}
-            {/* px matches the results heading above, so rows don't touch the card edge */}
             <div className="bg-background-main px-4 sm:px-6 md:hidden">
               {groupedInvoices.map((group) => (
                 <div key={group.day}>
@@ -652,6 +714,77 @@ export default function InvoicesPage() {
                   </div>
                 </div>
               ))}
+            </div>
+
+            {/* Pagination */}
+            <div className="flex flex-col gap-3 border-t border-border-default bg-background-main px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <p className="text-xs text-text-secondary sm:text-sm">
+                Showing{' '}
+                <span className="font-semibold text-text-primary">
+                  {firstInvoiceNumber}-{lastInvoiceNumber}
+                </span>{' '}
+                of{' '}
+                <span className="font-semibold text-text-primary">
+                  {filteredInvoices.length}
+                </span>{' '}
+                invoices
+              </p>
+
+              <nav
+                aria-label="Invoice pagination"
+                className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-end"
+              >
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((page) => Math.max(1, page - 1))
+                  }
+                  disabled={currentPage === 1}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border-default px-3 text-xs font-semibold text-text-secondary transition hover:border-primary-base hover:text-primary-base disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border-default disabled:hover:text-text-secondary"
+                >
+                  <ChevronLeft size={15} />
+                  <span className="hidden sm:inline">Previous</span>
+                </button>
+
+                {pageNumbers.map((page, index) =>
+                  page === 'ellipsis' ? (
+                    <span
+                      key={`ellipsis-${index}`}
+                      aria-hidden="true"
+                      className="grid size-9 place-items-center text-sm text-text-tertiary"
+                    >
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      aria-label={`Go to page ${page}`}
+                      aria-current={currentPage === page ? 'page' : undefined}
+                      className={`grid size-9 place-items-center rounded-lg border text-xs font-semibold transition ${
+                        currentPage === page
+                          ? 'border-primary-base bg-primary-base text-text-inverse'
+                          : 'border-border-default bg-background-main text-text-secondary hover:border-primary-base hover:text-primary-base'
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border-default px-3 text-xs font-semibold text-text-secondary transition hover:border-primary-base hover:text-primary-base disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border-default disabled:hover:text-text-secondary"
+                >
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight size={15} />
+                </button>
+              </nav>
             </div>
           </>
         )}

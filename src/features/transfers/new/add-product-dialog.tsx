@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { Plus, Search } from "lucide-react";
-import { Link } from "react-router";
-import type { LocationProduct } from "@/routes/Dashboard/transfers/transfersApi";
-import Modal from "./modal";
-import ProductThumb from "./product-thumb";
+import { useState } from 'react';
+import { Plus, Search } from 'lucide-react';
+import { Link } from 'react-router';
+import type { LocationProduct } from '@/features/transfers/transfersApi';
+import Modal from './modal';
+import ProductThumb from './product-thumb';
 
 interface AddProductDialogProps {
   open: boolean;
@@ -24,7 +24,7 @@ export default function AddProductDialog({
   addedIds,
   onAdd,
 }: AddProductDialogProps) {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState('');
 
   const visible = products.filter((product) =>
     product.name.toLowerCase().includes(search.trim().toLowerCase()),

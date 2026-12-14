@@ -1,7 +1,7 @@
-import { ArrowRight, Check } from "lucide-react";
-import { Link } from "react-router";
-import type { Transfer } from "@/routes/Dashboard/transfers/transfersApi";
-import { formatItems, formatTransferTime } from "./transfer-utils";
+import { ArrowRight, Check } from 'lucide-react';
+import { Link } from 'react-router';
+import type { Transfer } from '@/features/transfers/transfersApi';
+import { formatItems, formatTransferTime } from './transfer-utils';
 
 interface TransferCardProps {
   transfer: Transfer;
@@ -14,11 +14,11 @@ export default function TransferCard({
   onConfirm,
   isConfirming = false,
 }: TransferCardProps) {
-  const isInTransit = transfer.status === "in_transit";
+  const isInTransit = transfer.status === 'in_transit';
 
   return (
     <article
-      className={`rounded-xl p-4 ${isInTransit ? "bg-[#F8EFE4]" : "bg-background-main"}`}
+      className={`rounded-xl p-4 ${isInTransit ? 'bg-[#F8EFE4]' : 'bg-background-main'}`}
     >
       <Link to={`/transfers/${transfer.id}`} className="block">
         <p className="text-b4-medium text-text-tertiary">
@@ -49,7 +49,7 @@ export default function TransferCard({
           className="mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-primary-base py-2.5 text-b2-regular font-semibold text-text-inverse hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Check size={16} aria-hidden="true" />
-          {isConfirming ? "Confirming..." : "Confirm received"}
+          {isConfirming ? 'Confirming...' : 'Confirm received'}
         </button>
       )}
     </article>

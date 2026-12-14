@@ -1,20 +1,20 @@
-import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router";
+import { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 import type {
   Transfer,
   TransferStatus,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import StatusBadge from "./status-badge";
-import { formatItems, formatTransferTime, newestFirst } from "./transfer-utils";
+} from '@/features/transfers/transfersApi';
+import StatusBadge from './status-badge';
+import { formatItems, formatTransferTime, newestFirst } from './transfer-utils';
 
-type Filter = "all" | TransferStatus;
+type Filter = 'all' | TransferStatus;
 
 const FILTERS: { value: Filter; label: string; showCount: boolean }[] = [
-  { value: "all", label: "All", showCount: false },
-  { value: "pending", label: "Pending", showCount: true },
-  { value: "in_transit", label: "In transit", showCount: true },
-  { value: "received", label: "Received", showCount: false },
+  { value: 'all', label: 'All', showCount: false },
+  { value: 'pending', label: 'Pending', showCount: true },
+  { value: 'in_transit', label: 'In transit', showCount: true },
+  { value: 'received', label: 'Received', showCount: false },
 ];
 
 // The big beige card at the top for transfers that are on the way
@@ -72,9 +72,9 @@ function TransferListCard({ transfer }: { transfer: Transfer }) {
         <StatusBadge
           status={transfer.status}
           className={
-            transfer.status === "pending"
-              ? "bg-background-muted px-2.5 py-1"
-              : ""
+            transfer.status === 'pending'
+              ? 'bg-background-muted px-2.5 py-1'
+              : ''
           }
         />
       </div>
@@ -106,17 +106,17 @@ export default function TransfersMobile({
   transfers,
   isLoading = false,
 }: TransfersMobileProps) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>('all');
 
   // Transfers on the way always sit at the top as big beige cards.
   // "All" lists the rest, so an in-transit transfer is not shown twice.
   const inTransit = transfers
-    .filter((transfer) => transfer.status === "in_transit")
+    .filter((transfer) => transfer.status === 'in_transit')
     .sort(newestFirst);
   const listed = transfers
     .filter((transfer) =>
-      filter === "all"
-        ? transfer.status !== "in_transit"
+      filter === 'all'
+        ? transfer.status !== 'in_transit'
         : transfer.status === filter,
     )
     .sort(newestFirst);
@@ -149,12 +149,12 @@ export default function TransfersMobile({
               onClick={() => setFilter(value)}
               className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-medium ${
                 isActive
-                  ? "border-primary-base bg-primary-base text-text-inverse"
-                  : "border-border-default bg-background-main text-text-primary"
+                  ? 'border-primary-base bg-primary-base text-text-inverse'
+                  : 'border-border-default bg-background-main text-text-primary'
               }`}
             >
               {label}
-              {showCount && !isLoading ? ` · ${count}` : ""}
+              {showCount && !isLoading ? ` · ${count}` : ''}
             </button>
           );
         })}

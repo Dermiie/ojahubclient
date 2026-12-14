@@ -1,9 +1,9 @@
 import type {
   Transfer,
   TransferStatus,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import StatusBadge from "./status-badge";
-import TransferCard from "./transfer-card";
+} from '@/features/transfers/transfersApi';
+import StatusBadge from './status-badge';
+import TransferCard from './transfer-card';
 
 interface TransferColumnProps {
   status: TransferStatus;
@@ -27,7 +27,7 @@ export default function TransferColumn({
     <section className="rounded-2xl bg-[#EEF0EF] p-3">
       <header className="mb-3 flex items-center justify-between px-2">
         <StatusBadge status={status} />
-        <span className="text-sm text-[#5F6B65]">{isLoading ? "" : count}</span>
+        <span className="text-sm text-[#5F6B65]">{isLoading ? '' : count}</span>
       </header>
 
       <div className="flex flex-col gap-3">

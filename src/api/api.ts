@@ -115,6 +115,18 @@ api.interceptors.response.use(
 // ---------- Error helper ----------
 
 /**
+ * An error made by our own code whose message is safe to show the user,
+ * e.g. throw new FriendlyError("Editing a transfer isn't available yet.").
+ * Any other non-server error (a bug) still shows the generic message.
+ */
+export class FriendlyError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FriendlyError';
+  }
+}
+
+/**
  * Turns any API error into something the UI can show.
  * fieldErrors maps field name to message for 400 validation errors.
  */

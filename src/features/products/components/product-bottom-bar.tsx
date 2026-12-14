@@ -1,7 +1,7 @@
 // The fixed bottom bar on mobile with the Edit and Add stock buttons.
-import { useNavigate, useParams } from "react-router";
-import addIcon from "../assets/icons/add.svg";
-import editIcon from "../assets/icons/edit.svg";
+import { useNavigate, useParams } from 'react-router';
+import addIcon from '../assets/icons/add.svg';
+import editIcon from '../assets/icons/edit.svg';
 
 export default function ProductBottomBar() {
   const navigate = useNavigate();
@@ -10,7 +10,10 @@ export default function ProductBottomBar() {
 
   return (
     // fixed to the bottom, hidden on desktop. md:left-[18%] keeps it off the sidebar
-    <div className="fixed bottom-0 left-0 right-0 z-30 flex justify-center gap-[10px] border-t border-border-subtle bg-background-main px-[13px] pb-[26px] pt-[14px] md:left-[18%] lg:hidden">
+    <div
+      data-bottom-bar
+      className="fixed bottom-0 left-0 right-0 z-30 flex justify-center gap-[10px] border-t border-border-subtle bg-background-main px-[13px] pb-[26px] pt-[14px] md:left-[18%] lg:hidden"
+    >
       {/* edit button, opens the edit page for this product */}
       <button
         type="button"

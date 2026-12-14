@@ -3,9 +3,9 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-} from "@tanstack/react-query";
-import { publicApi, type ApiSuccess, type User } from "../api";
-import axios from "axios";
+} from '@tanstack/react-query';
+import { publicApi, type ApiSuccess, type User } from '../api';
+import axios from 'axios';
 
 export interface RegisterInput {
   name: string;
@@ -47,7 +47,7 @@ const EMAIL_SENDING_TIMEOUT_MS = 60_000;
 export async function verifyMe(): Promise<User | null> {
   try {
     const { data } =
-      await publicApi.get<ApiSuccess<{ user: User }>>("/api/auth/me");
+      await publicApi.get<ApiSuccess<{ user: User }>>('/api/auth/me');
     return data.body.user;
   } catch (err) {
     const status = axios.isAxiosError(err) ? err.response?.status : undefined;
@@ -58,7 +58,7 @@ export async function verifyMe(): Promise<User | null> {
 }
 
 export const authKeys = {
-  me: ["auth", "me"] as const,
+  me: ['auth', 'me'] as const,
 };
 
 export const meQueryOptions = queryOptions({
@@ -74,7 +74,7 @@ export const useMe = () => useQuery(meQueryOptions);
 
 export async function register(input: RegisterInput): Promise<User> {
   const { data } = await publicApi.post<UserResponse>(
-    "/api/auth/register",
+    '/api/auth/register',
     input,
   );
   return data.body.user;
@@ -82,7 +82,7 @@ export async function register(input: RegisterInput): Promise<User> {
 
 export async function resendOtp(input: EmailOnlyInput): Promise<string> {
   const { data } = await publicApi.post<MessageResponse>(
-    "/api/auth/resend-otp",
+    '/api/auth/resend-otp',
     input,
     { timeout: EMAIL_SENDING_TIMEOUT_MS },
   );
@@ -91,7 +91,7 @@ export async function resendOtp(input: EmailOnlyInput): Promise<string> {
 
 export async function forgotPassword(input: EmailOnlyInput): Promise<string> {
   const { data } = await publicApi.post<MessageResponse>(
-    "/api/auth/forgot-password",
+    '/api/auth/forgot-password',
     input,
     { timeout: EMAIL_SENDING_TIMEOUT_MS },
   );
@@ -102,7 +102,7 @@ export async function resetPassword(
   input: ResetPasswordInput,
 ): Promise<string> {
   const { data } = await publicApi.post<MessageResponse>(
-    "/api/auth/reset-password",
+    '/api/auth/reset-password',
     input,
   );
   return data.message;
@@ -110,7 +110,7 @@ export async function resetPassword(
 
 export async function verifyEmail(input: VerifyEmailInput): Promise<User> {
   const { data } = await publicApi.post<UserResponse>(
-    "/api/auth/verify-email",
+    '/api/auth/verify-email',
     input,
   );
   return data.body.user;
@@ -118,17 +118,27 @@ export async function verifyEmail(input: VerifyEmailInput): Promise<User> {
 
 export async function login(input: LoginInput): Promise<User> {
   const { data } = await publicApi.post<ApiSuccess<{ user: User }>>(
-    "/api/auth/login",
+    '/api/auth/login',
     input,
   );
   return data.body.user;
 }
 
 export async function logout(): Promise<void> {
-  await publicApi.post("/api/auth/logout");
+  await publicApi.post('/api/auth/logout');
 }
 
 // ---------- Mutation hooks ----------
+
+function useSwitchSession() {
+  const queryClient = useQueryClient();
+  return (user: User | null) => {
+    queryClient.setQueryData(authKeys.me, user);
+    queryClient.removeQueries({
+      predicate: (query) => query.queryKey[0] !== authKeys.me[0],
+    });
+  };
+}
 
 function useStartSession() {
   const queryClient = useQueryClient();
@@ -136,12 +146,17 @@ function useStartSession() {
 }
 
 /** Shared by every route that ends a session. */
+// function useEndSession() {
+//   const queryClient = useQueryClient();
+//   return () => {
+//     queryClient.clear(); // drop the previous user's cached data
+//     queryClient.setQueryData(authKeys.me, null); // known logged-out, no /me refetch
+//   };
+// }
+
 function useEndSession() {
-  const queryClient = useQueryClient();
-  return () => {
-    queryClient.clear(); // drop the previous user's cached data
-    queryClient.setQueryData(authKeys.me, null); // known logged-out, no /me refetch
-  };
+  const switchSession = useSwitchSession();
+  return () => switchSession(null); // null = known logged-out, no /me refetch
 }
 
 export function useRegister() {

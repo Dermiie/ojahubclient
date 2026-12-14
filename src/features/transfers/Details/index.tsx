@@ -7,14 +7,11 @@ import {
   useMarkTransferSent,
   useReceiveTransfer,
   useTransfer,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import TransferBanner from "@/routes/Dashboard/transfers/transfer-banner";
-import TransferItems from "@/routes/Dashboard/transfers/transfer-items";
-import TransferTimeline from "@/routes/Dashboard/transfers/transfer-timeline";
-import {
-  itemKey,
-  totalQuantity,
-} from "@/routes/Dashboard/transfers/transfer-utils";
+} from "@/features/transfers/transfersApi";
+import TransferBanner from "@/features/transfers/transfer-banner";
+import TransferItems from "@/features/transfers/transfer-items";
+import TransferTimeline from "@/features/transfers/transfer-timeline";
+import { itemKey, totalQuantity } from "@/features/transfers/transfer-utils";
 
 const BUTTON_BASE =
   "flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-b2-regular font-semibold disabled:cursor-not-allowed disabled:opacity-50";

@@ -5,6 +5,7 @@ import { setAuthHandlers } from './api/api';
 import { authKeys } from './api/auth/authApi';
 import { queryClient } from './lib/queryClient';
 import { UserProvider } from './provider/user-provider';
+import { Toaster } from './components/ui/sonner';
 
 const LOGIN = '/auth/login';
 const ONBOARDING_START = '/onboarding/step-one';
@@ -35,6 +36,7 @@ export default function App() {
         <UserProvider>
           <RouterProvider router={router} />
         </UserProvider>
+        <Toaster />
       </QueryClientProvider>
     </>
   );

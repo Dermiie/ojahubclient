@@ -1,8 +1,8 @@
 // The big card with the minus button, the number and the plus button
-import minusIcon from "../assets/icons/minus.svg";
-import addIcon from "../assets/icons/add.svg";
-import arrowBrown from "../assets/icons/arrow-right-brown.svg";
-import type { StockMode } from "./stock-tabs";
+import minusIcon from '../assets/icons/minus.svg';
+import addIcon from '../assets/icons/add.svg';
+import arrowBrown from '../assets/icons/arrow-right-brown.svg';
+import type { StockMode } from './stock-tabs';
 
 type Props = {
   mode: StockMode;
@@ -30,28 +30,28 @@ export default function StockCounterCard({
   locationName,
 }: Props) {
   // Bundle becomes Bundles
-  const units = unit.charAt(0).toUpperCase() + unit.slice(1) + "s";
+  const units = unit.charAt(0).toUpperCase() + unit.slice(1) + 's';
 
   // the words and colours for each tab (Damaged is beige on mobile, pink on desktop)
   const looks = {
     new: {
-      box: "bg-[#F8F1E8]",
-      titleColour: "text-[#6B4426]",
-      subColour: "text-[#853700]",
+      box: 'bg-[#F8F1E8]',
+      titleColour: 'text-[#6B4426]',
+      subColour: 'text-[#853700]',
       title: `${units} arriving`,
-      sub: "From your supplier",
+      sub: 'From your supplier',
     },
     fix: {
-      box: "bg-[#F8F1E8]",
-      titleColour: "text-[#6B4426]",
-      subColour: "text-[#853700]",
+      box: 'bg-[#F8F1E8]',
+      titleColour: 'text-[#6B4426]',
+      subColour: 'text-[#853700]',
       title: `${units} counted on the shelf`,
       sub: `OjaHub expected ${currentStock}`,
     },
     damaged: {
-      box: "bg-[#F8F1E8] lg:bg-[#FDECEC]",
-      titleColour: "text-[#B42318]",
-      subColour: "text-[#B42318]",
+      box: 'bg-[#F8F1E8] lg:bg-[#FDECEC]',
+      titleColour: 'text-[#B42318]',
+      subColour: 'text-[#B42318]',
       title: `${units} damaged or lost`,
       sub: `Removed from ${locationName}`,
     },
@@ -61,17 +61,17 @@ export default function StockCounterCard({
   // the small line: only Fix count shows it on mobile,
   // Damaged keeps its space but hides it (like the design)
   const subOnMobile =
-    mode === "fix"
-      ? ""
-      : mode === "damaged"
-        ? "invisible lg:visible"
-        : "hidden lg:block";
+    mode === 'fix'
+      ? ''
+      : mode === 'damaged'
+        ? 'invisible lg:visible'
+        : 'hidden lg:block';
 
   // the words in the white pill, e.g. "55 bundles" or "13 bundles (-2)"
-  const afterText = `${after} ${after === 1 ? unit : unit + "s"}`;
+  const afterText = `${after} ${after === 1 ? unit : unit + 's'}`;
   const difference = count - currentStock;
   const pillText =
-    mode === "fix" && difference < 0
+    mode === 'fix' && difference < 0
       ? `${afterText} (${difference})`
       : afterText;
 
@@ -117,7 +117,7 @@ export default function StockCounterCard({
           type="button"
           aria-label="Add one"
           onClick={() => onCountChange(count + 1)}
-          className="flex size-[60px] items-center justify-center rounded-[17.861px] bg-[#2E8B57] p-[15px] lg:p-[14.885px]"
+          className="flex size-[60px] items-center justify-center rounded-[17.861px] bg-primary-base p-[15px] lg:p-[14.885px]"
         >
           <img
             src={addIcon}
@@ -136,21 +136,21 @@ export default function StockCounterCard({
           <img src={arrowBrown} alt="" className="size-5" />
         </div>
 
-        {mode === "damaged" ? (
+        {mode === 'damaged' ? (
           // the bundles in red, then the money lost in grey
           <p className="whitespace-pre text-[0px]">
             <span className="text-[22px] font-semibold leading-[normal] text-[#B42318]">
               {afterText}
             </span>
-            <span className="text-[18px] leading-[normal]">{"    "}</span>
+            <span className="text-[18px] leading-[normal]">{'    '}</span>
             <span className="text-[16px] font-semibold leading-[normal] text-[#727E79]">
-              {`. ₦${loss.toLocaleString("en-NG")} lost `}
+              {`. ₦${loss.toLocaleString('en-NG')} lost `}
             </span>
           </p>
         ) : (
           <span
             className={`text-[18px] font-bold leading-[normal] ${
-              mode === "new" ? "text-[#2E8B57]" : "text-[#8A5A33]"
+              mode === 'new' ? 'text-primary-base' : 'text-[#8A5A33]'
             }`}
           >
             {pillText}

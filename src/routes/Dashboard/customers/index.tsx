@@ -1,9 +1,4 @@
+// This file points to the real Customers page from features/customers
+import CustomersPage from "@/features/customers/customers-page";
 
-
-const index = () => {
-  return (
-    <div className="flex justify-center items-center w-full h-full">Customers</div>
-  )
-}
-
-export default index
+export default CustomersPage;

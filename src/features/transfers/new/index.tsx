@@ -11,12 +11,12 @@ import {
   useUpdateTransfer,
   type LocationProduct,
   type Transfer,
-} from "@/routes/Dashboard/transfers/transfersApi";
-import AddProductDialog from "@/routes/Dashboard/transfers/new/add-product-dialog";
-import LocationBar from "@/routes/Dashboard/transfers/new/location-bar";
+} from "@/features/transfers/transfersApi";
+import AddProductDialog from "@/features/transfers/new/add-product-dialog";
+import LocationBar from "@/features/transfers/new/location-bar";
 import MoveStockItems, {
   type MoveItem,
-} from "@/routes/Dashboard/transfers/new/move-stock-items";
+} from "@/features/transfers/new/move-stock-items";
 
 interface SelectedItem {
   productId: string;

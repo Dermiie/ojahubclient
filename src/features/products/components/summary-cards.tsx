@@ -2,8 +2,43 @@
 
 import ringsImage from "../assets/icons/card-rings.svg";
 import ringsMobileImage from "../assets/icons/card-rings-mobile.svg";
+import { useLocations } from "@/api/locations/locationsApi";
+import { useProducts } from "@/api/products/productsApi";
 
 export default function SummaryCards() {
+  // the active locations, each with its stock summary
+  const { data: locations = [] } = useLocations({ isActive: true });
+  // we only need the total number of products, so asking for one is enough
+  const { data: productsData } = useProducts({ page: 1, limit: 1 });
+
+  const productCount = productsData?.pagination.totalProducts ?? 0;
+  const locationCount = locations.length;
+  // all the units at all the locations
+  const totalUnits = locations.reduce(
+    (sum, location) => sum + location.stock.totalUnits,
+    0,
+  );
+  // how many stock rows are low, and the locations they are at
+  const lowCount = locations.reduce(
+    (sum, location) => sum + location.stock.lowStockCount,
+    0,
+  );
+  const lowLocations = locations
+    .filter((location) => location.stock.lowStockCount > 0)
+    .map((location) => location.name);
+
+  // the words on the cards
+  const countLine = `${productCount} ${productCount === 1 ? "product" : "products"} · ${locationCount} ${locationCount === 1 ? "location" : "locations"}`;
+  // the money needs the stocks doc, so it only shows when there is no stock at all
+  const stockValue = totalUnits === 0 ? "₦0" : "—";
+  const lowTitle = `${lowCount} ${lowCount === 1 ? "item" : "items"}`;
+  const lowWhere =
+    lowCount === 0
+      ? "Nothing running low"
+      : lowLocations.length <= 2
+        ? `At ${lowLocations.join(" and ")}`
+        : `At ${lowLocations.length} locations`;
+
   return (
     <>
       {/* desktop view */}
@@ -19,9 +54,11 @@ export default function SummaryCards() {
           <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-text-secondary-inverse">
             Stock value
           </p>
-          <p className="text-h3-bold relative text-text-inverse">₦4,860,000</p>
+          <p className="text-h3-bold relative text-text-inverse">
+            {stockValue}
+          </p>
           <p className="text-b2-medium relative text-text-secondary-inverse">
-            5 products · 3 locations
+            {countLine}
           </p>
         </div>
 
@@ -30,13 +67,11 @@ export default function SummaryCards() {
           <p className="text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-[#6b4426]">
             Running low
           </p>
-          <p className="text-h3-bold text-[#101a14]">2 items</p>
-          <p className="text-b2-medium text-[#853700]">
-            Both at Balogun Stall 3
-          </p>
+          <p className="text-h3-bold text-[#101a14]">{lowTitle}</p>
+          <p className="text-b2-medium text-[#853700]">{lowWhere}</p>
         </div>
 
-        {/* Stock on the move card */}
+        {/* Stock on the move card (still sample data, transfers has no list yet) */}
         <div className="flex flex-col gap-[6.201px] rounded-[24.805px] border-[1.034px] border-background-muted p-[19.637px]">
           <p className="text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-text-secondary">
             Stock on the move
@@ -62,10 +97,10 @@ export default function SummaryCards() {
             Stock value
           </p>
           <p className="relative text-[24px] font-bold leading-[1.3] tracking-[-0.6px] text-text-inverse">
-            ₦4.86m
+            {stockValue}
           </p>
           <p className="relative text-[12px] leading-[1.3] text-[#cfe8d9]">
-            5 products · 3 locations
+            {countLine}
           </p>
         </div>
 
@@ -75,14 +110,14 @@ export default function SummaryCards() {
             Running low
           </p>
           <p className="text-[24px] font-bold leading-[1.3] tracking-[-0.6px] text-[#101a14]">
-            2 items
+            {lowTitle}
           </p>
           <p className="text-[12px] font-semibold leading-[1.3] text-[#853700]">
-            Restock this week
+            {lowCount === 0 ? "Nothing running low" : "Restock this week"}
           </p>
         </div>
 
-        {/* Stock on the move card, full width */}
+        {/* Stock on the move card, full width (still sample data) */}
         <div className="col-span-2 flex flex-col gap-[6px] rounded-[24px] border border-border-default p-[15px]">
           <p className="text-[13px] leading-[1.3] text-text-secondary">
             Stock on the move

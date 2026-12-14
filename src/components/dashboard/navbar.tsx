@@ -1,4 +1,5 @@
 import { useLogout } from '@/api/auth/authApi';
+import { toast } from '@/lib/toast';
 import { getInitials } from '@/lib/utils';
 import { useUser } from '@/provider/user-context';
 import { Search, Bell, ChevronDown } from 'lucide-react';
@@ -12,7 +13,7 @@ export default function Navbar() {
   console.log(user);
 
   return (
-    <header className="hidden lg:flex h-[80px] w-full shrink-0 items-center justify-between border-b border-border-default bg-white px-4 sm:px-6 lg:px-8">
+    <header className="hidden lg:flex h-[80px] w-full shrink-0 items-center justify-between border-b border-border-default bg-white px-4 sm:px-6 lg:px-8 sticky top-0 z-50">
       {/* Desktop Search */}
       <div className="flex h-[42px] w-[min(48vw,350px)] min-w-0 items-center gap-2 rounded-lg bg-gray-100 px-3 text-icon-grey sm:gap-3">
         <Search size={18} className="shrink-0 text-icon-grey" />
@@ -30,7 +31,12 @@ export default function Navbar() {
         <button
           onClick={() => {
             logOut(undefined, {
-              onSettled: () => navigate('/auth/login', { replace: true }),
+              onSettled: () => {
+                toast.success("You've logged out", {
+                  description: 'See you again soon.',
+                });
+                navigate('/auth/login', { replace: true });
+              },
             });
           }}
         >

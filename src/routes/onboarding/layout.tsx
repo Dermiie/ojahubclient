@@ -2,6 +2,7 @@ import { parseApiError } from '@/api/api';
 import { useLogout } from '@/api/auth/authApi';
 import { useSkipProduct } from '@/api/onboarding/onboarding';
 import { Button } from '@/components/ui/button';
+import { toast } from '@/lib/toast';
 import { ArrowLeft } from 'lucide-react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 
@@ -25,7 +26,12 @@ export default function Onboarding() {
 
   const onLogOut = () => {
     logOut(undefined, {
-      onSettled: () => navigate('/auth/login', { replace: true }),
+      onSettled: () => {
+        toast.success("You've logged out", {
+          description: 'Your progress is saved. Log in to continue.',
+        });
+        navigate('/auth/login', { replace: true });
+      },
     });
   };
 
