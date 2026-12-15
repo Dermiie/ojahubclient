@@ -1,7 +1,8 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Link } from 'react-router';
-import type { Transfer } from '@/features/transfers/transfersApi';
+
 import { formatItems, formatTransferTime } from './transfer-utils';
+import type { Transfer } from '@/api/transfers/transfersApi';
 
 interface TransferCardProps {
   transfer: Transfer;

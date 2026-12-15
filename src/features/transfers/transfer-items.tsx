@@ -4,7 +4,7 @@ import {
   DEFAULT_UNIT,
   type Transfer,
   type TransferItem,
-} from '@/features/transfers/transfersApi';
+} from '@/api/transfers/transfersApi';
 import ProductThumb from './new/product-thumb';
 import { itemKey, totalQuantity } from './transfer-utils';
 

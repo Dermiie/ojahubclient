@@ -1,7 +1,4 @@
-import type {
-  Transfer,
-  TransferStatus,
-} from '@/features/transfers/transfersApi';
+import type { Transfer, TransferStatus } from '@/api/transfers/transfersApi';
 import StatusBadge from './status-badge';
 import TransferCard from './transfer-card';
 

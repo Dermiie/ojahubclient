@@ -1,8 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import type {
-  Transfer,
-  TransferStatus,
-} from '@/features/transfers/transfersApi';
+import type { Transfer, TransferStatus } from '@/api/transfers/transfersApi';
 import { formatLongTime } from './transfer-utils';
 
 const STYLES: Record<

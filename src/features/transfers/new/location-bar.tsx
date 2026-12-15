@@ -3,10 +3,7 @@ import { ArrowUpDown, Check, ChevronDown, MapPin, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import warehouseIcon from '@/assets/icons/warehouse.svg';
 import storeIcon from '@/assets/icons/store.svg';
-import type {
-  LocationKind,
-  StockLocation,
-} from '@/features/transfers/transfersApi';
+import type { LocationKind, StockLocation } from '@/api/transfers/transfersApi';
 import Modal from './modal';
 
 const KIND_LABEL: Record<LocationKind, string> = {
@@ -193,7 +190,7 @@ export default function LocationBar({
           <Plus size={16} aria-hidden="true" />
           {/* The desktop and mobile designs word this button differently */}
           <span className="md:hidden">Add a location</span>
-          <span className="hidden md:inline">Add another product</span>
+          <span className="hidden md:inline">Add another location</span>
         </Link>
       </Modal>
     </>
