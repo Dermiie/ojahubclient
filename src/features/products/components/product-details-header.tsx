@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router";
 import backIcon from "../assets/icons/back.svg";
 import editIcon from "../assets/icons/edit.svg";
 import addIcon from "../assets/icons/add.svg";
+import boxIcon from "../assets/icons/box.svg";
 import { Button } from "@/components/ui/button";
 import type { Product } from "../types";
 
@@ -15,6 +16,8 @@ export default function ProductDetailsHeader({
 
   // the big photo if the product has one, if not the normal photo
   const photo = product.coverImage ?? product.image;
+  // on mobile the mobile cover comes first, empty if the product has no photo at all
+  const mobilePhoto = product.mobileCoverImage ?? photo;
 
   // both Edit buttons go to this product's edit page
   const goToEdit = () => navigate(`/products/${product.id}/edit`);
@@ -67,19 +70,19 @@ export default function ProductDetailsHeader({
       </div>
 
       {/* mobile view: the cover photo with the back and edit buttons on it */}
-      <div className="relative -mx-4 -mt-4 h-[227px] overflow-hidden sm:-mx-6 sm:-mt-6 lg:hidden">
-        {product.mobileCoverImage ? (
+      <div className="relative -mx-4 -mt-4 h-[227px] overflow-hidden bg-primary-subtle sm:-mx-6 sm:-mt-6 lg:hidden">
+        {mobilePhoto ? (
+          // every photo fills the same 390 x 270 frame from Figma, centred
           <img
-            src={product.mobileCoverImage}
+            src={mobilePhoto}
             alt={product.name}
-            className="absolute bottom-0 left-0 h-[270px] w-full object-cover"
+            className="absolute bottom-0 left-0 h-[270px] w-full object-cover object-center"
           />
         ) : (
-          <img
-            src={photo}
-            alt={product.name}
-            className="absolute left-[-32px] top-[-88px] h-[401px] w-[454px] max-w-none object-cover"
-          />
+          // no photo yet: a bigger box icon on the soft green, so the space is not blank
+          <div className="absolute inset-0 flex items-center justify-center pb-8">
+            <img src={boxIcon} alt="" className="size-[60px] opacity-70" />
+          </div>
         )}
 
         {/* the two buttons on the photo */}

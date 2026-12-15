@@ -36,6 +36,8 @@ function EditProductForm({ product }: { product: Product }) {
   // sends the changes and the new photo to the server
   const update = useUpdateProduct(product.id);
   const uploadImage = useUploadProductImage();
+  // true while the changes or the photo are being sent, the save buttons use this
+  const saving = update.isPending || uploadImage.isPending;
   // a message at the top of the page, empty when all is fine
   const [saveError, setSaveError] = useState("");
 
@@ -153,7 +155,7 @@ function EditProductForm({ product }: { product: Product }) {
   // check the form, work out what changed, and send only that
   const saveProduct = () => {
     // do nothing if it is already saving, so a double click cannot save twice
-    if (update.isPending || uploadImage.isPending) return;
+    if (saving) return;
     setSaveError("");
 
     // note down what is wrong
@@ -263,13 +265,14 @@ function EditProductForm({ product }: { product: Product }) {
             retailPrice={prices.retail}
             bulkPrice={prices.bulk}
             breaks={priceBreaks}
+            saving={saving}
             onSave={saveProduct}
           />
         </div>
       </div>
 
       {/* mobile only: the save button that stays at the bottom */}
-      <EditProductBottomBar onSave={saveProduct} />
+      <EditProductBottomBar saving={saving} onSave={saveProduct} />
     </div>
   );
 }

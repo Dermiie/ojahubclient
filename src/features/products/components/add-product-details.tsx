@@ -1,5 +1,6 @@
 // The Details part of the Add product form: photo, product name, sold by and category.
 import { useEffect, useRef, useState } from "react";
+import { preparePhoto } from "@/lib/prepare-photo";
 import cameraIcon from "../assets/icons/camera.svg";
 import plusSmallIcon from "../assets/icons/plus-small.svg";
 import SelectDropdown from "./select-dropdown";
@@ -96,9 +97,11 @@ export default function AddProductDetails({
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => {
-          onPhotoChange(e.target.files?.[0] ?? null);
+        onChange={async (e) => {
+          const file = e.target.files?.[0] ?? null;
           e.target.value = "";
+          // make every photo the same shape before the page gets it
+          onPhotoChange(file ? await preparePhoto(file) : null);
         }}
       />
 

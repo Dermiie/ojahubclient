@@ -7,6 +7,7 @@ import ProductsFilters from "./components/products-filters";
 import ProductsTable from "./components/products-table";
 import ProductsPagination from "./components/products-pagination";
 import ProductsEmptyState from "./components/products-empty-state";
+import ProductsLoading from "./components/products-loading";
 import DeleteProductDialog from "./components/delete-product-dialog";
 import { parseApiError } from "@/api/api";
 import { useDeleteProduct, useProducts } from "@/api/products/productsApi";
@@ -98,12 +99,40 @@ export default function ProductsPage() {
     return matchesLocation && (stockFilter === "all" || isLow);
   });
 
-  // still waiting for the server
+  // what to tell the user when the search or the filters find nothing
+  const noResultsTitle = searchWord
+    ? `No products match "${searchWord}"`
+    : stockFilter !== "all"
+      ? "No products are running low"
+      : locationId !== "all"
+        ? "No products have stock here"
+        : "No products found";
+  const noResultsMessage = searchWord
+    ? "Try a different word, or clear the search."
+    : stockFilter !== "all"
+      ? "Nothing is below its low-stock level right now."
+      : locationId !== "all"
+        ? "Nothing has stock at this location yet."
+        : "Try changing the filters.";
+
+  // put the search and both filters back to the start
+  const clearFilters = () => {
+    setSearch("");
+    setSearchWord("");
+    setStockFilter("all");
+    setLocationId("all");
+    setPage(1);
+  };
+
+  // still waiting for the server: grey boxes in the shape of the page
   if (isLoading) {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
         <ProductsHeader />
-        <p className="text-sm text-gray-500">Loading products...</p>
+        <div className="lg:hidden">
+          <ProductsTabs />
+        </div>
+        <ProductsLoading />
       </div>
     );
   }
@@ -113,14 +142,24 @@ export default function ProductsPage() {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
         <ProductsHeader />
-        <p className="text-sm text-red-600">{parseApiError(error).message}</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="w-fit cursor-pointer text-sm underline"
-        >
-          Try again
-        </button>
+        <div className="lg:hidden">
+          <ProductsTabs />
+        </div>
+        <div className="flex flex-col items-center gap-3 rounded-[24px] border border-border-default px-6 py-12 text-center">
+          <p className="text-[16px] font-medium leading-[1.3] text-text-primary">
+            We couldn&apos;t load your products
+          </p>
+          <p className="text-[14px] leading-[1.3] text-text-secondary">
+            {parseApiError(error).message}
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-1 h-[44px] cursor-pointer rounded-[60px] bg-primary-base px-6 text-[14px] font-semibold text-white"
+          >
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
@@ -169,7 +208,15 @@ export default function ProductsPage() {
         }`}
       >
         {products.length === 0 ? (
-          <p className="text-sm text-gray-500">No products found.</p>
+          // nothing matches: the same picture as the empty state, smaller, with its own words
+          <ProductsEmptyState
+            compact
+            title={noResultsTitle}
+            message={noResultsMessage}
+            buttonLabel={searchWord ? "Clear search" : "Show all products"}
+            showAddIcon={false}
+            onButtonClick={clearFilters}
+          />
         ) : (
           <ProductsTable
             products={products}
