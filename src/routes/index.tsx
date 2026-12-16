@@ -371,7 +371,7 @@ const routes: RouteObject[] = [
                 path: 'settings',
                 lazy: async () => {
                   const { default: Component } =
-                    await import('./Dashboard/settings');
+                    await import('../features/settings');
                   return { Component };
                 },
                 children: [
@@ -383,7 +383,7 @@ const routes: RouteObject[] = [
                     path: 'business-profile',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/business-profile');
+                        await import('../features/settings/business-profile');
                       return { Component };
                     },
                   },
@@ -391,7 +391,7 @@ const routes: RouteObject[] = [
                     path: 'billings',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/billings');
+                        await import('../features/settings/billings');
                       return { Component };
                     },
                   },
@@ -399,7 +399,7 @@ const routes: RouteObject[] = [
                     path: 'billings/change-plan',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/billings/change-plan');
+                        await import('../features/settings/billings/change-plan');
                       return { Component };
                     },
                   },
@@ -407,7 +407,7 @@ const routes: RouteObject[] = [
                     path: 'payout',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/payout');
+                        await import('../features/settings/payout');
                       return { Component };
                     },
                   },
@@ -415,7 +415,7 @@ const routes: RouteObject[] = [
                     path: 'account-security',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/account-security');
+                        await import('../features/settings/account-security');
                       return { Component };
                     },
                   },
@@ -423,7 +423,7 @@ const routes: RouteObject[] = [
                     path: 'account-security/change-password',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/account-security/change-password-page');
+                        await import('../features/settings/account-security/change-password-page');
                       return { Component };
                     },
                   },
@@ -450,7 +450,7 @@ const routes: RouteObject[] = [
                     path: 'business-profile',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/business-profile');
+                        await import('../features/settings/business-profile');
                       return { Component };
                     },
                   },
@@ -458,7 +458,7 @@ const routes: RouteObject[] = [
                     path: 'billings',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/billings');
+                        await import('../features/settings/billings');
                       return { Component };
                     },
                   },
@@ -466,7 +466,7 @@ const routes: RouteObject[] = [
                     path: 'billings/change-plan',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/billings/change-plan');
+                        await import('../features/settings/billings/change-plan');
                       return { Component };
                     },
                   },
@@ -474,7 +474,7 @@ const routes: RouteObject[] = [
                     path: 'payout',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/payout');
+                        await import('../features/settings/payout');
                       return { Component };
                     },
                   },
@@ -482,7 +482,7 @@ const routes: RouteObject[] = [
                     path: 'account-security',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/account-security');
+                        await import('../features/settings/account-security');
                       return { Component };
                     },
                   },
@@ -490,7 +490,7 @@ const routes: RouteObject[] = [
                     path: 'account-security/change-password',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/settings/account-security/change-password-page');
+                        await import('../features/settings/account-security/change-password-page');
                       return { Component };
                     },
                   },

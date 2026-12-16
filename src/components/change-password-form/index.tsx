@@ -1,20 +1,20 @@
-import { useState, type ComponentProps } from "react";
-import { Check, Eye, EyeOff } from "lucide-react";
+import { useState, type ComponentProps } from 'react';
+import { Check, Eye, EyeOff } from 'lucide-react';
 
-const PasswordInput = (props: Omit<ComponentProps<"input">, "type">) => {
+const PasswordInput = (props: Omit<ComponentProps<'input'>, 'type'>) => {
   const [visible, setVisible] = useState(false);
 
   return (
     <div className="relative">
       <input
         {...props}
-        type={visible ? "text" : "password"}
+        type={visible ? 'text' : 'password'}
         className={`${inputClass} pr-11`}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}
         className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
       >
@@ -25,12 +25,12 @@ const PasswordInput = (props: Omit<ComponentProps<"input">, "type">) => {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-border-default px-4 py-3 text-sm outline-none focus:border-green-700 focus:ring-1 focus:ring-green-700";
+  'w-full rounded-xl border border-border-default px-4 py-3 text-sm outline-none focus:border-green-700 focus:ring-1 focus:ring-green-700';
 
 const Rule = ({ ok, label }: { ok: boolean; label: string }) => (
   <span
     className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs ${
-      ok ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"
+      ok ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
     }`}
   >
     <Check />
@@ -38,17 +38,17 @@ const Rule = ({ ok, label }: { ok: boolean; label: string }) => (
   </span>
 );
 export default function ChangePasswordForm({ onDone }: { onDone: () => void }) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [confirm, setConfirm] = useState("");
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
 
   const rules = [
-    { label: "8+ characters", ok: next.length >= 8 },
-    { label: "A number", ok: /\d/.test(next) },
-    { label: "An uppercase letter", ok: /[A-Z]/.test(next) },
+    { label: '8+ characters', ok: next.length >= 8 },
+    { label: 'A number', ok: /\d/.test(next) },
+    { label: 'An uppercase letter', ok: /[A-Z]/.test(next) },
   ];
 
-  const matches = next.length > 0 && next === confirm;
+  // const matches = next.length > 0 && next === confirm;
   const canSubmit = current && rules.every((r) => r.ok);
 
   const handleSubmit = (e: React.FormEvent) => {
