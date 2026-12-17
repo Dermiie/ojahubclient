@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { publicApi, type ApiSuccess, type User } from '../api';
+import { api, publicApi, type ApiSuccess, type User } from '../api';
 import axios from 'axios';
 
 export interface RegisterInput {
@@ -128,6 +128,11 @@ export async function logout(): Promise<void> {
   await publicApi.post('/api/auth/logout');
 }
 
+/** Ends every session of this user, on every device, this one included. */
+export async function logoutAll(): Promise<void> {
+  await api.post('/api/auth/logout-all');
+}
+
 // ---------- Mutation hooks ----------
 
 function useSwitchSession() {
@@ -176,6 +181,14 @@ export function useResetPassword() {
   return useMutation({ mutationFn: resetPassword });
 }
 
+export function useChangePassword() {
+  const endSession = useEndSession();
+  return useMutation({
+    mutationFn: resetPassword,
+    onSuccess: () => endSession(),
+  });
+}
+
 export function useVerifyEmail() {
   const startSession = useStartSession();
   return useMutation({ mutationFn: verifyEmail, onSuccess: startSession });
@@ -190,4 +203,11 @@ export function useLogout() {
   const endSession = useEndSession();
   // onSettled: clear locally even if the request fails, so the UI never stays "logged in"
   return useMutation({ mutationFn: logout, onSettled: endSession });
+}
+
+export function useLogoutAll() {
+  const endSession = useEndSession();
+  // onSuccess only: if the request fails, the other devices are still
+  // logged in, so this one stays logged in too and the user can try again.
+  return useMutation({ mutationFn: logoutAll, onSuccess: endSession });
 }
