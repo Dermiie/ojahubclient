@@ -1,6 +1,7 @@
 // The Edit product page: the same form as Add product, filled in with the product.
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
+import { isAxiosError } from "axios";
 import { parseApiError } from "@/api/api";
 import { nairaToKobo } from "@/lib/money";
 import { toast, toastApiError } from "@/lib/toast";
@@ -277,25 +278,90 @@ function EditProductForm({ product }: { product: Product }) {
   );
 }
 
+// what shows while the product is loading: grey boxes in the shape of the form
+function EditProductLoading() {
+  return (
+    <div className="flex flex-col gap-[31px] px-1 sm:px-0 lg:gap-[42px]">
+      {/* back button and title */}
+      <div className="flex items-center gap-[14px]">
+        <div className="size-[44px] animate-pulse rounded-full bg-border-subtle" />
+        <div className="h-[22px] w-[160px] animate-pulse rounded-full bg-border-subtle" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-[16.23px] lg:grid-cols-[1fr_364.26px]">
+        {/* the form: photo and name, two drop-downs, prices */}
+        <div className="flex flex-col gap-[16.23px]">
+          <div className="flex items-start gap-[12.98px]">
+            <div className="h-[99px] w-[144px] shrink-0 animate-pulse rounded-[24px] bg-border-subtle" />
+            <div className="h-[52px] flex-1 animate-pulse rounded-[14px] bg-border-subtle" />
+          </div>
+          <div className="grid grid-cols-2 gap-[11px]">
+            <div className="h-[48px] animate-pulse rounded-[14px] bg-border-subtle" />
+            <div className="h-[48px] animate-pulse rounded-[14px] bg-border-subtle" />
+          </div>
+          <div className="h-[150px] animate-pulse rounded-[22.72px] bg-border-subtle" />
+          <div className="h-[120px] animate-pulse rounded-[22.72px] bg-border-subtle" />
+        </div>
+
+        {/* the dark Try it card on desktop */}
+        <div className="hidden h-[300px] animate-pulse rounded-[22.72px] bg-border-subtle lg:block" />
+      </div>
+    </div>
+  );
+}
+
 export default function EditProductPage() {
   // the id from the address, for example /products/6b1aa7fca49984f73256a50b/edit
   const { productId } = useParams();
   // ask the API for this product
-  const { data: product, isLoading, isError, error } = useProduct(productId);
+  const {
+    data: product,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useProduct(productId);
 
-  // still waiting for the server
+  // still waiting for the server: grey boxes in the shape of the form
   if (isLoading) {
-    return (
-      <p className="text-[14px] text-text-secondary">Loading product...</p>
-    );
+    return <EditProductLoading />;
   }
 
   // the server said no, or there is no product with that id
   if (isError || !product) {
+    const message = isError
+      ? parseApiError(error).message
+      : "This product may have been deleted.";
+    // trying again only helps when there was no answer (network) or the server broke
+    const status = isAxiosError(error) ? error.response?.status : undefined;
+    const canTryAgain =
+      isError && (status === undefined || status >= 500 || status === 429);
     return (
-      <p className="text-[14px] text-text-secondary">
-        {isError ? parseApiError(error).message : "Product not found"}
-      </p>
+      <div className="flex flex-col items-center gap-3 rounded-[24px] border border-border-default px-6 py-12 text-center">
+        <p className="text-[16px] font-medium leading-[1.3] text-text-primary">
+          {isError ? "We couldn't load this product" : "Product not found"}
+        </p>
+        <p className="text-[14px] leading-[1.3] text-text-secondary">
+          {message}
+        </p>
+        <div className="mt-1 flex items-center gap-3">
+          {canTryAgain && (
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="h-[44px] cursor-pointer rounded-[60px] bg-primary-base px-6 text-[14px] font-semibold text-white"
+            >
+              Try again
+            </button>
+          )}
+          <Link
+            to="/products"
+            className="flex h-[44px] items-center rounded-[60px] border border-border-default px-6 text-[14px] font-semibold text-text-primary"
+          >
+            Back to products
+          </Link>
+        </div>
+      </div>
     );
   }
 

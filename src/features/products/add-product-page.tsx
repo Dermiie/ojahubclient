@@ -40,7 +40,13 @@ export default function AddProductPage() {
   // true while the product or its photo is being sent, the save buttons use this
   const saving = createProduct.isPending || uploadImage.isPending;
   // the price profiles from the server, we need the Retail one
-  const { data: profiles } = usePriceProfiles();
+  // we also know if they are still loading or if the request failed
+  const {
+    data: profiles,
+    isLoading: profilesLoading,
+    isError: profilesFailed,
+    refetch: refetchProfiles,
+  } = usePriceProfiles();
   // a message at the top of the page, empty when all is fine
   const [saveError, setSaveError] = useState("");
   // the id of a product that is saved but its photo failed, so we never save it twice
@@ -167,7 +173,22 @@ export default function AddProductPage() {
       (profile: PriceProfile) => profile.code === "retail",
     );
     if (!retailProfile) {
-      setSaveError("Price profiles are still loading. Please try again.");
+      if (profilesLoading) {
+        // the request is still on its way, so waiting a little is enough
+        setSaveError(
+          "Still loading your price profiles. Please wait a moment and press Save again.",
+        );
+      } else if (profilesFailed) {
+        // the request failed, so we try it again for the next Save
+        setSaveError(
+          "We couldn't load your price profiles. Check your connection and press Save again.",
+        );
+        refetchProfiles();
+      } else {
+        // it loaded, but there is no Retail profile in it
+        setSaveError("The Retail price profile was not found on the server.");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
       return null;
     }
 

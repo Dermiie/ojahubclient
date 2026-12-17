@@ -4,12 +4,15 @@ import ringsImage from "../assets/icons/card-rings.svg";
 import ringsMobileImage from "../assets/icons/card-rings-mobile.svg";
 import { useLocations } from "@/api/locations/locationsApi";
 import { useProducts } from "@/api/products/productsApi";
+import { useTransfers } from "@/api/transfers/transfersApi";
 
 export default function SummaryCards() {
   // the active locations, each with its stock summary
   const { data: locations = [] } = useLocations({ isActive: true });
   // we only need the total number of products, so asking for one is enough
   const { data: productsData } = useProducts({ page: 1, limit: 1 });
+  // every transfer, from the transfers API
+  const { data: transfers = [] } = useTransfers();
 
   const productCount = productsData?.pagination.totalProducts ?? 0;
   const locationCount = locations.length;
@@ -27,6 +30,17 @@ export default function SummaryCards() {
     .filter((location) => location.stock.lowStockCount > 0)
     .map((location) => location.name);
 
+  // transfers that left their origin and have not arrived yet, and the ones not sent yet
+  const inTransit = transfers.filter(
+    (transfer) => transfer.status === "in_transit",
+  );
+  const pending = transfers.filter((transfer) => transfer.status === "pending");
+  // the units that are on the move right now
+  const movingUnits = inTransit.reduce(
+    (sum, transfer) => sum + transfer.totalUnits,
+    0,
+  );
+
   // the words on the cards
   const countLine = `${productCount} ${productCount === 1 ? "product" : "products"} · ${locationCount} ${locationCount === 1 ? "location" : "locations"}`;
   // the money needs the stocks doc, so it only shows when there is no stock at all
@@ -38,6 +52,11 @@ export default function SummaryCards() {
       : lowLocations.length <= 2
         ? `At ${lowLocations.join(" and ")}`
         : `At ${lowLocations.length} locations`;
+  const moveTitle = `${movingUnits} ${movingUnits === 1 ? "unit" : "units"}`;
+  const moveLine =
+    inTransit.length + pending.length === 0
+      ? "Nothing on the move"
+      : `${inTransit.length} ${inTransit.length === 1 ? "transfer" : "transfers"} in transit · ${pending.length} pending`;
 
   return (
     <>
@@ -71,15 +90,13 @@ export default function SummaryCards() {
           <p className="text-b2-medium text-[#853700]">{lowWhere}</p>
         </div>
 
-        {/* Stock on the move card (still sample data, transfers has no list yet) */}
+        {/* Stock on the move card, from the real transfers */}
         <div className="flex flex-col gap-[6.201px] rounded-[24.805px] border-[1.034px] border-background-muted p-[19.637px]">
           <p className="text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-text-secondary">
             Stock on the move
           </p>
-          <p className="text-h3-bold text-[#101a14]">60 bundles</p>
-          <p className="text-b2-medium text-text-secondary">
-            1 transfer in transit · 1 pending
-          </p>
+          <p className="text-h3-bold text-[#101a14]">{moveTitle}</p>
+          <p className="text-b2-medium text-text-secondary">{moveLine}</p>
         </div>
       </div>
 
@@ -113,20 +130,20 @@ export default function SummaryCards() {
             {lowTitle}
           </p>
           <p className="text-[12px] font-semibold leading-[1.3] text-[#853700]">
-            {lowCount === 0 ? "Nothing running low" : "Restock this week"}
+            {lowWhere}
           </p>
         </div>
 
-        {/* Stock on the move card, full width (still sample data) */}
+        {/* Stock on the move card, full width, from the real transfers */}
         <div className="col-span-2 flex flex-col gap-[6px] rounded-[24px] border border-border-default p-[15px]">
           <p className="text-[13px] leading-[1.3] text-text-secondary">
             Stock on the move
           </p>
           <p className="text-[24px] font-bold leading-[1.3] tracking-[-0.6px] text-text-primary">
-            60 bundles
+            {moveTitle}
           </p>
           <p className="text-[12px] leading-[1.3] text-text-secondary">
-            1 transfer in transit · 1 pending
+            {moveLine}
           </p>
         </div>
       </div>
