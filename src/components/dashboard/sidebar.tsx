@@ -1,4 +1,4 @@
-import { NavLink, useLocation, useNavigate } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 
 import {
   House,
@@ -9,7 +9,6 @@ import {
   ArrowLeftRight,
   CreditCard,
   Settings,
-  CalendarDays,
   PanelLeftClose,
   Tags,
   Bell,
@@ -19,6 +18,7 @@ import {
   LogOut,
   Menu,
 } from 'lucide-react';
+import SidebarPlan from './sidebarBar';
 
 const navigationGroups = [
   {
@@ -139,7 +139,6 @@ export default function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
 
   return (
     <>
@@ -227,32 +226,7 @@ export default function Sidebar({
         </nav>
 
         {/* YEARLY PLAN */}
-        {!collapsed && (
-          <div className="mt-auto flex w-full shrink-0 flex-col gap-3 rounded-xl bg-[#F8F1E8] px-[10px] py-3 shorter:gap-2 shorter:py-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarDays size={16} className="text-[#8A5A33]" />
-
-                <span className="text-sm font-semibold text-text-primary">
-                  Yearly Plan
-                </span>
-              </div>
-
-              <span className="text-xs font-semibold text-[#8A5A33]">
-                -- days left
-              </span>
-            </div>
-
-            <div className="h-[5px] w-full rounded-full border border-[#8A5A33] bg-[#8A5A33] shortest:hidden" />
-
-            <button
-              className="text-left text-xs font-semibold text-[#8A5A33] hover:underline"
-              onClick={() => navigate('/onboarding/step-four')}
-            >
-              Manage plan
-            </button>
-          </div>
-        )}
+        {!collapsed && <SidebarPlan />}
       </aside>
 
       {/* MOBILE AND TABLET NAVIGATION */}

@@ -1,45 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState } from 'react';
 
 const BANKS = [
-  "Access Bank",
-  "First Bank",
-  "GTBank",
-  "Kuda",
-  "Moniepoint",
-  "Opay",
-  "Palmpay",
-  "UBA",
-  "Zenith Bank",
+  'Access Bank',
+  'First Bank',
+  'GTBank',
+  'Kuda',
+  'Moniepoint',
+  'Opay',
+  'Palmpay',
+  'UBA',
+  'Zenith Bank',
 ];
 
 const MIN_PARTS = [
-  "₦10,000 or more",
-  "₦20,000 or more",
-  "₦50,000 or more",
-  "₦100,000 or more",
+  '₦10,000 or more',
+  '₦20,000 or more',
+  '₦50,000 or more',
+  '₦100,000 or more',
 ];
 
 type Lookup =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "found"; name: string }
-  | { status: "error"; message: string };
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'found'; name: string }
+  | { status: 'error'; message: string };
 
 // TODO: replace with a real call to your backend / bank lookup API
-async function resolveAccount(
-  bank: string,
-  accountNumber: string,
-): Promise<string> {
+async function resolveAccount(): Promise<string> {
   await new Promise((r) => setTimeout(r, 600));
-  return "ADAEZE OKONKWO";
+  return 'ADAEZE OKONKWO';
 }
 
-const labelClass = "text-[13px] md:text-[14px] font-medium text-[#1c2a22]";
+const labelClass = 'text-[13px] md:text-[14px] font-medium text-[#1c2a22]';
 
 const fieldClass =
-  "w-full rounded-xl md:rounded-2xl border border-[#d9dedb] bg-white px-3.5 py-3 md:px-4 md:py-3.5 " +
-  "text-[14px] md:text-[16px] text-[#1c2a22] " +
-  "focus:outline-none focus:border-[#2d8a57] focus:ring-2 focus:ring-[#2d8a57]/30";
+  'w-full rounded-xl md:rounded-2xl border border-[#d9dedb] bg-white px-3.5 py-3 md:px-4 md:py-3.5 ' +
+  'text-[14px] md:text-[16px] text-[#1c2a22] ' +
+  'focus:outline-none focus:border-[#2d8a57] focus:ring-2 focus:ring-[#2d8a57]/30';
 
 const Chevron = () => (
   <svg
@@ -59,28 +56,28 @@ const Chevron = () => (
 );
 
 export default function Payout() {
-  const [bank, setBank] = useState("Access Bank");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [lookup, setLookup] = useState<Lookup>({ status: "idle" });
+  const [bank, setBank] = useState('Access Bank');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [lookup, setLookup] = useState<Lookup>({ status: 'idle' });
   const [allowPartPayments, setAllowPartPayments] = useState(true);
   const [minPart, setMinPart] = useState(MIN_PARTS[2]);
 
   useEffect(() => {
     if (!bank || accountNumber.length !== 10) {
-      setLookup({ status: "idle" });
+      setLookup({ status: 'idle' });
       return;
     }
 
     let cancelled = false;
-    setLookup({ status: "loading" });
+    setLookup({ status: 'loading' });
 
-    resolveAccount(bank, accountNumber)
-      .then((name) => !cancelled && setLookup({ status: "found", name }))
+    resolveAccount()
+      .then((name) => !cancelled && setLookup({ status: 'found', name }))
       .catch(
         () =>
           !cancelled &&
           setLookup({
-            status: "error",
+            status: 'error',
             message:
               "We couldn't find that account. Check the number and bank.",
           }),
@@ -93,9 +90,9 @@ export default function Payout() {
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    if (lookup.status !== "found") return;
+    if (lookup.status !== 'found') return;
     // TODO: send { bank, accountNumber, allowPartPayments, minPart } to your API
-    console.log("Saved", { bank, accountNumber, allowPartPayments, minPart });
+    console.log('Saved', { bank, accountNumber, allowPartPayments, minPart });
   };
 
   return (
@@ -127,7 +124,7 @@ export default function Payout() {
                 id="bank"
                 value={bank}
                 onChange={(e) => setBank(e.target.value)}
-                className={fieldClass + " appearance-none pr-10 md:pr-11"}
+                className={fieldClass + ' appearance-none pr-10 md:pr-11'}
               >
                 {BANKS.map((b) => (
                   <option key={b} value={b}>
@@ -152,22 +149,22 @@ export default function Payout() {
               placeholder="10 digits"
               value={accountNumber}
               onChange={(e) =>
-                setAccountNumber(e.target.value.replace(/\D/g, ""))
+                setAccountNumber(e.target.value.replace(/\D/g, ''))
               }
-              className={fieldClass + " font-medium"}
+              className={fieldClass + ' font-medium'}
             />
           </div>
         </div>
 
         {/* Account name result */}
         <div aria-live="polite">
-          {lookup.status === "loading" && (
+          {lookup.status === 'loading' && (
             <p className="mt-3 text-[12px] md:mt-4 md:text-[14px] text-[#6b7771]">
               Checking account…
             </p>
           )}
 
-          {lookup.status === "error" && (
+          {lookup.status === 'error' && (
             <p
               role="alert"
               className="mt-3 text-[12px] md:mt-4 md:text-[14px] text-[#b42318]"
@@ -176,7 +173,7 @@ export default function Payout() {
             </p>
           )}
 
-          {lookup.status === "found" && (
+          {lookup.status === 'found' && (
             <>
               <div className="mt-3 flex items-center gap-3 rounded-xl bg-[#e6f1ea] p-2.5 md:mt-4 md:gap-4 md:rounded-2xl md:p-3.5">
                 <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#2d8a57] text-white md:h-12 md:w-12">
@@ -238,17 +235,17 @@ export default function Payout() {
               aria-labelledby="part-pay-label"
               onClick={() => setAllowPartPayments((v) => !v)}
               className={
-                "relative h-6 w-10 shrink-0 rounded-full transition-colors md:h-8 md:w-14 " +
-                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d8a57] " +
-                (allowPartPayments ? "bg-[#2d8a57]" : "bg-[#c9cfcc]")
+                'relative h-6 w-10 shrink-0 rounded-full transition-colors md:h-8 md:w-14 ' +
+                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d8a57] ' +
+                (allowPartPayments ? 'bg-[#2d8a57]' : 'bg-[#c9cfcc]')
               }
             >
               <span
                 className={
-                  "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform md:left-1 md:top-1 md:h-6 md:w-6 " +
+                  'absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform md:left-1 md:top-1 md:h-6 md:w-6 ' +
                   (allowPartPayments
-                    ? "translate-x-4 md:translate-x-6"
-                    : "translate-x-0")
+                    ? 'translate-x-4 md:translate-x-6'
+                    : 'translate-x-0')
                 }
               />
             </button>
@@ -256,7 +253,7 @@ export default function Payout() {
 
           <div
             className={
-              "mt-3 md:mt-4 " + (allowPartPayments ? "" : "opacity-50")
+              'mt-3 md:mt-4 ' + (allowPartPayments ? '' : 'opacity-50')
             }
           >
             <label
@@ -273,7 +270,7 @@ export default function Payout() {
                 onChange={(e) => setMinPart(e.target.value)}
                 className={
                   fieldClass +
-                  " appearance-none pr-10 text-[12px] md:text-[16px] md:pr-11 disabled:cursor-not-allowed"
+                  ' appearance-none pr-10 text-[12px] md:text-[16px] md:pr-11 disabled:cursor-not-allowed'
                 }
               >
                 {MIN_PARTS.map((m) => (
@@ -294,7 +291,7 @@ export default function Payout() {
         <div className="mt-5 flex flex-col gap-3 md:flex-row-reverse md:justify-start">
           <button
             type="submit"
-            disabled={lookup.status !== "found"}
+            disabled={lookup.status !== 'found'}
             className="rounded-full bg-[#2d8a57] px-6 py-3 text-[14px] md:text-[16px] font-bold text-white transition-colors hover:bg-[#25754a] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2d8a57]"
           >
             Save payout account
