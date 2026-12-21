@@ -19,6 +19,8 @@ import {
   Menu,
 } from 'lucide-react';
 import SidebarPlan from './sidebarBar';
+import { getInitials } from '@/lib/utils';
+import { useUser } from '@/provider/user-context';
 
 const navigationGroups = [
   {
@@ -121,6 +123,11 @@ const mobileBottomNavGroup = [
   '/products',
   '/locations',
   '/transfers',
+  '/payments',
+  '/settings/business-profile',
+  '/settings/billings',
+  '/settings/payout',
+  '/settings/account-security',
 ];
 
 type SidebarProps = {
@@ -139,6 +146,7 @@ export default function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const { pathname } = useLocation();
+  const { user } = useUser();
 
   return (
     <>
@@ -255,12 +263,12 @@ export default function Sidebar({
           <div className="mb-4 flex shrink-0 items-center justify-between px-1">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-base text-sm font-semibold text-white">
-                AO
+                {getInitials(user?.name || '')}
               </div>
 
               <div>
                 <h2 className="text-sm font-semibold text-text-primary">
-                  Anthony Omeh
+                  {user?.name}
                 </h2>
 
                 <p className="text-xs text-text-secondary">
