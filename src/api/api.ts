@@ -131,6 +131,9 @@ export class FriendlyError extends Error {
  * fieldErrors maps field name to message for 400 validation errors.
  */
 export function parseApiError(error: unknown): ParsedApiError {
+  if (error instanceof FriendlyError) {
+    return { status: 0, message: error.message, fieldErrors: {} };
+  }
   if (!axios.isAxiosError<ApiErrorBody>(error)) {
     return {
       status: 0,
