@@ -9,8 +9,7 @@ export default function Navbar() {
   const { user } = useUser();
   const { mutate: logOut } = useLogout();
   const navigate = useNavigate();
-
-  console.log(user);
+  // console.log(user);
 
   return (
     <header className="hidden lg:flex h-[80px] w-full shrink-0 items-center justify-between border-b border-border-default bg-white px-4 sm:px-6 lg:px-8 sticky top-0 z-50">
