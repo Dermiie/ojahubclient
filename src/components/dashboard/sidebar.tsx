@@ -1,5 +1,6 @@
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 
+import logo from '@/assets/logo/Logo-forgot password.svg';
 import {
   House,
   FileText,
@@ -21,6 +22,16 @@ import {
 import SidebarPlan from './sidebarBar';
 import { getInitials } from '@/lib/utils';
 import { useUser } from '@/provider/user-context';
+import { useLogout } from '@/api/auth/authApi';
+import { useOnboardingState } from '@/api/onboarding/onboarding';
+import { toast } from '@/lib/toast';
+
+const LOGIN = '/auth/login';
+const SUPPORT = '/support';
+
+/** "owner" → "Owner" */
+const roleLabel = (role?: string) =>
+  role ? role[0].toUpperCase() + role.slice(1) : '';
 
 const navigationGroups = [
   {
@@ -147,6 +158,31 @@ export default function Sidebar({
 }: SidebarProps) {
   const { pathname } = useLocation();
   const { user } = useUser();
+  const navigate = useNavigate();
+  const { data: onboarding } = useOnboardingState();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+
+  const profileSubtitle = [roleLabel(user?.role), onboarding?.business?.name]
+    .filter(Boolean)
+    .join(' · ');
+
+  const handleSupport = () => {
+    onMobileClose();
+    navigate(SUPPORT);
+  };
+
+  const handleLogout = () => {
+    // onSettled: the session is cleared even if the request fails
+    logout(undefined, {
+      onSettled: () => {
+        onMobileClose();
+        toast.success("You've logged out", {
+          description: 'See you again soon.',
+        });
+        navigate(LOGIN, { replace: true });
+      },
+    });
+  };
 
   return (
     <>
@@ -164,7 +200,7 @@ export default function Sidebar({
         >
           {!collapsed && (
             <img
-              src="/src/assets/logo/Logo-forgot password.svg"
+              src={logo}
               alt="ojahub logo"
               className="h-[39.86px] w-[106px] object-contain shortest:h-8"
             />
@@ -271,9 +307,7 @@ export default function Sidebar({
                   {user?.name}
                 </h2>
 
-                <p className="text-xs text-text-secondary">
-                  Owner · Organization name
-                </p>
+                <p className="text-xs text-text-secondary">{profileSubtitle}</p>
               </div>
             </div>
           </div>
@@ -344,7 +378,10 @@ export default function Sidebar({
               </h3>
 
               <div className="rounded-2xl bg-gray-100 px-3">
-                <button className="flex w-full items-center gap-3 border-b border-border-default py-3 text-left">
+                <button
+                  onClick={handleSupport}
+                  className="flex w-full items-center gap-3 border-b border-border-default py-3 text-left"
+                >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white">
                     <CircleHelp size={17} />
                   </div>
@@ -360,12 +397,18 @@ export default function Sidebar({
                   <ChevronRight size={17} />
                 </button>
 
-                <button className="flex w-full items-center gap-3 py-3 text-left text-red-500">
+                <button
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="flex w-full items-center gap-3 py-3 text-left text-red-500"
+                >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50">
                     <LogOut size={17} />
                   </div>
 
-                  <span className="text-sm font-medium">Log out</span>
+                  <span className="text-sm font-medium">
+                    {isLoggingOut ? 'Logging out...' : 'Log out'}
+                  </span>
                 </button>
               </div>
             </div>

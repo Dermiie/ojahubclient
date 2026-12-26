@@ -1,7 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { formatItems, formatTransferTime } from './transfer-utils';
+import { formatTransferItems, formatTransferTime } from './transfer-utils';
 import type { Transfer } from '@/api/transfers/transfersApi';
 
 interface TransferCardProps {
@@ -38,7 +38,7 @@ export default function TransferCard({
         </p>
 
         <p className="mt-2 text-b3-regular text-text-tertiary">
-          {formatItems(transfer.items)}
+          {formatTransferItems(transfer)}
         </p>
       </Link>
 

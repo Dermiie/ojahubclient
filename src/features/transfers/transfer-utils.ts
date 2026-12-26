@@ -54,7 +54,8 @@ export function formatItems(items: TransferItem[]): string {
 export function formatTransferItems(transfer: Transfer): string {
   if (transfer.items.length > 0) return formatItems(transfer.items);
   const products = `${transfer.itemsCount} product${transfer.itemsCount === 1 ? '' : 's'}`;
-  return `${products} · ${transfer.totalUnits} units`;
+  const units = `${transfer.totalUnits} unit${transfer.totalUnits === 1 ? '' : 's'}`;
+  return `${products} · ${units}`;
 }
 
 export function totalQuantity(items: TransferItem[]): number {

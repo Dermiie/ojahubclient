@@ -5,6 +5,7 @@ import moveTruckLogo from '@/assets/locations/moveTruck logo.svg';
 import emptyStateLogo from '@/assets/locations/EmptyStateLogo.svg';
 import { useLocations, type ApiLocation } from '@/api/locations/locationsApi';
 import { parseApiError } from '@/api/api';
+import ProductsTabs from '../products/components/products-tabs';
 
 type StockLocation = ApiLocation;
 
@@ -219,12 +220,12 @@ const LocationsError = ({
 );
 
 // Stock navigation tabs
-const TABS = ['Products', 'Locations', 'Transfers'];
+// const TABS = ['Products', 'Locations', 'Transfers'];
 
 // Locations page
 const Locations = () => {
   const navigate = useNavigate();
-  const activeTab = 'Locations';
+  // const activeTab = 'Locations';
   const {
     data: locations = [],
     isPending,
@@ -272,7 +273,8 @@ const Locations = () => {
       </div>
 
       {/* Stock navigation */}
-      <div
+      <ProductsTabs active="Locations" />
+      {/* <div
         role="tablist"
         aria-label="Stock sections"
         className="flex w-full items-center rounded-full bg-primary-subtle p-1 sm:inline-flex sm:w-auto lg:hidden"
@@ -291,7 +293,7 @@ const Locations = () => {
             {tab}
           </button>
         ))}
-      </div>
+      </div> */}
 
       {/* Locations content */}
       {isPending ? (

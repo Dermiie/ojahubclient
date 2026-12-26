@@ -179,6 +179,7 @@ export default function BusinessProfile() {
             className={
               'bg-background-main text-text-primary hover:bg-background-muted'
             }
+            disabled
           >
             Upload Logo
           </Button>
