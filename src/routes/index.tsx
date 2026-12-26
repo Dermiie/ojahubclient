@@ -17,6 +17,7 @@ import {
 
 import DashboardOverview from './Dashboard';
 import DashboardLayout from './Dashboard/layout';
+import LoadErrorBoundary from '@/components/provider/load-error-boundary';
 
 const routes: RouteObject[] = [
   {
@@ -31,6 +32,18 @@ const routes: RouteObject[] = [
       },
     },
     children: [
+      // PUBLIC LANDING PAGE (pre-rendered for SEO, see scripts/prerender.mjs)
+      // {
+      //   index: true,
+      //   Component: LandingPage,
+      //   handle: {
+      //     seo: {
+      //       title: 'Run your market business from your phone',
+      //       description:
+      //         'Oja Hub keeps your products, stock, invoices and customers in one place.',
+      //     },
+      //   },
+      // },
       // AUTHENTICATION
       {
         path: 'auth',
@@ -169,6 +182,7 @@ const routes: RouteObject[] = [
       // PROTECTED DASHBOARD ROUTES
       {
         loader: protectedLoader,
+        ErrorBoundary: LoadErrorBoundary,
         children: [
           {
             Component: DashboardLayout,
@@ -179,7 +193,7 @@ const routes: RouteObject[] = [
               },
               {
                 path: 'dashboard',
-                loader: () => redirect('/'),
+                Component: DashboardOverview,
               },
 
               // INVOICES

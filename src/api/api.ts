@@ -68,9 +68,18 @@ export const api: AxiosInstance = axios.create(baseConfig);
 
 // ---------- Auth redirects ----------
 
+// 403 codes from the backend when the plan doesn't allow changes.
+// Viewing (GET) always works; creating, editing and deleting don't.
+export type SubscriptionCode = 'SUBSCRIPTION_EXPIRED' | 'SUBSCRIPTION_REQUIRED';
+
+export function isSubscriptionCode(code?: string): code is SubscriptionCode {
+  return code === 'SUBSCRIPTION_EXPIRED' || code === 'SUBSCRIPTION_REQUIRED';
+}
+
 interface AuthHandlers {
   onUnauthorized: () => void;
   onOnboardingRequired: () => void;
+  onSubscriptionRequired: (code: SubscriptionCode) => void;
 }
 
 let handlers: AuthHandlers = {
@@ -83,6 +92,7 @@ let handlers: AuthHandlers = {
       window.location.assign('/onboarding/step-one');
     }
   },
+  onSubscriptionRequired: () => {},
 };
 
 export function setAuthHandlers(next: Partial<AuthHandlers>): void {
@@ -106,6 +116,9 @@ api.interceptors.response.use(
     } else if (status === 403 && code === 'ONBOARDING_REQUIRED') {
       // Logged in but no business yet: go to onboarding
       handlers.onOnboardingRequired();
+    } else if (status === 403 && isSubscriptionCode(code)) {
+      // Plan ended or not chosen: offer to renew
+      handlers.onSubscriptionRequired(code);
     }
 
     return Promise.reject(error);

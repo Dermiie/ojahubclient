@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router';
 import StatusBadge from './status-badge';
-import { formatItems, formatTransferTime, newestFirst } from './transfer-utils';
+import {
+  formatTransferItems,
+  formatTransferTime,
+  newestFirst,
+} from './transfer-utils';
 import type { Transfer, TransferStatus } from '@/api/transfers/transfersApi';
 
 type Filter = 'all' | TransferStatus;
@@ -49,7 +53,7 @@ function InTransitCard({ transfer }: { transfer: Transfer }) {
       </div>
 
       <p className="mt-3 text-b3-regular text-[#B7793A]">
-        {formatItems(transfer.items)}
+        {formatTransferItems(transfer)}
       </p>
     </Link>
   );
@@ -88,7 +92,7 @@ function TransferListCard({ transfer }: { transfer: Transfer }) {
       </p>
 
       <p className="mt-2 text-b3-regular text-text-tertiary">
-        {formatItems(transfer.items)}
+        {formatTransferItems(transfer)}
       </p>
     </Link>
   );

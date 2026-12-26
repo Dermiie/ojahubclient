@@ -1,10 +1,7 @@
-import { getInitials } from '@/lib/utils';
-import { useUser } from '@/provider/user-context';
-import { Search, Bell, ChevronDown } from 'lucide-react';
+import { Search, Bell } from 'lucide-react';
+import UserMenu from './user-menu';
 
 export default function Navbar() {
-  const { user } = useUser();
-
   return (
     <header className="hidden lg:flex h-[80px] w-full shrink-0 items-center justify-between border-b border-border-default bg-white px-4 sm:px-6 lg:px-8 sticky top-0 z-50">
       {/* Desktop Search */}
@@ -20,22 +17,6 @@ export default function Navbar() {
 
       {/* Right Section */}
       <div className="ml-auto flex shrink-0 items-center gap-3 sm:gap-4">
-        {/* Logout */}
-        {/* <button
-          onClick={() => {
-            logOut(undefined, {
-              onSettled: () => {
-                toast.success("You've logged out", {
-                  description: 'See you again soon.',
-                });
-                navigate('/auth/login', { replace: true });
-              },
-            });
-          }}
-        >
-          logout
-        </button> */}
-
         {/* Notifications */}
         <button
           aria-label="Notifications"
@@ -44,24 +25,8 @@ export default function Navbar() {
           <Bell size={21} className="text-icon-grey" />
         </button>
 
-        {/* User Profile */}
-        <button className="flex items-center gap-2 sm:gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-sm font-semibold text-white sm:h-10 sm:w-10">
-            {getInitials(user?.name || '')}
-          </div>
-
-          <div className="hidden flex-col items-start md:flex">
-            <span className="text-sm font-semibold text-text-primary">
-              {user?.name}
-            </span>
-
-            <span className="text-xs text-text-secondary">
-              Organization name
-            </span>
-          </div>
-
-          <ChevronDown size={18} className="hidden text-icon-grey md:block" />
-        </button>
+        {/* User Profile: opens the account menu */}
+        <UserMenu />
       </div>
     </header>
   );
