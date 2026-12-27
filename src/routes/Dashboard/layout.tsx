@@ -20,7 +20,7 @@ export default function DashboardLayout() {
 
       <div
         className={`flex min-w-0 flex-col transition-all duration-300 ${
-          collapsed ? 'lg:ml-[80px]' : 'lg:ml-[260px]'
+          collapsed ? 'lg:ml-20' : 'lg:ml-65'
         }`}
       >
         <Navbar />
