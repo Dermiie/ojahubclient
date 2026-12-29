@@ -73,7 +73,7 @@ export default function Register() {
     registerUser(payload, {
       onSuccess: (user) => {
         // User created but NOT logged in: the session starts after the OTP is verified
-        console.log(user);
+
         toast.success('Account created', {
           description: `We sent a 6-digit code to ${user.email}.`,
         });

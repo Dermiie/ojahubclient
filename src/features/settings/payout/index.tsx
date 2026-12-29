@@ -64,15 +64,22 @@ export default function Payout() {
 
   useEffect(() => {
     if (!bank || accountNumber.length !== 10) {
-      setLookup({ status: 'idle' });
       return;
     }
 
     let cancelled = false;
-    setLookup({ status: 'loading' });
 
-    resolveAccount()
-      .then((name) => !cancelled && setLookup({ status: 'found', name }))
+    Promise.resolve()
+      .then(() => {
+        if (cancelled) return undefined;
+        setLookup({ status: 'loading' });
+        return resolveAccount();
+      })
+      .then((name) => {
+        if (!cancelled && name) {
+          setLookup({ status: 'found', name });
+        }
+      })
       .catch(
         () =>
           !cancelled &&
@@ -92,7 +99,7 @@ export default function Payout() {
     e.preventDefault();
     if (lookup.status !== 'found') return;
     // TODO: send { bank, accountNumber, allowPartPayments, minPart } to your API
-    console.log('Saved', { bank, accountNumber, allowPartPayments, minPart });
+    // console.log('Saved', { bank, accountNumber, allowPartPayments, minPart });
   };
 
   return (
@@ -123,7 +130,10 @@ export default function Payout() {
               <select
                 id="bank"
                 value={bank}
-                onChange={(e) => setBank(e.target.value)}
+                onChange={(e) => {
+                  setBank(e.target.value);
+                  setLookup({ status: 'idle' });
+                }}
                 className={fieldClass + ' appearance-none pr-10 md:pr-11'}
               >
                 {BANKS.map((b) => (
@@ -148,9 +158,10 @@ export default function Payout() {
               maxLength={10}
               placeholder="10 digits"
               value={accountNumber}
-              onChange={(e) =>
-                setAccountNumber(e.target.value.replace(/\D/g, ''))
-              }
+              onChange={(e) => {
+                setAccountNumber(e.target.value.replace(/\D/g, ''));
+                setLookup({ status: 'idle' });
+              }}
               className={fieldClass + ' font-medium'}
             />
           </div>
