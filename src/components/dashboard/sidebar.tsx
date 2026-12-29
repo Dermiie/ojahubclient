@@ -36,7 +36,7 @@ const roleLabel = (role?: string) =>
 const navigationGroups = [
   {
     title: 'Overview',
-    items: [{ label: 'Home', path: '/', icon: House }],
+    items: [{ label: 'Home', path: '/dashboard', icon: House }],
   },
   {
     title: 'Sell',
@@ -128,7 +128,7 @@ const mobileNavigationGroups = [
 ];
 
 const mobileBottomNavGroup = [
-  '/',
+  '/dashboard',
   '/invoices',
   '/customers',
   '/products',
@@ -242,7 +242,7 @@ export default function Sidebar({
                     <NavLink
                       key={item.path}
                       to={item.path}
-                      end={item.path === '/'}
+                      end={item.path === '/dashboard'}
                       title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
                         `flex h-[38px] w-full shrink-0 items-center rounded-[9px] shorter:h-8 shortest:h-7 text-[14px] font-medium transition-all duration-200 ${

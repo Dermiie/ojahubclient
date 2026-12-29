@@ -5,7 +5,7 @@ import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 const LOGIN = '/auth/login';
 const ONBOARDING_START = '/onboarding/step-one';
-const APP_HOME = '/';
+const APP_HOME = '/dashboard';
 
 const LAST_ONBOARDING_STEP = 4;
 

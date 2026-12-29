@@ -162,7 +162,7 @@ function PaymentSuccess({ result }: { result: VerifyPaymentResult }) {
         <button
           type="button"
           className="flex h-[44px] w-full items-center justify-center gap-2 rounded-full bg-primary-base text-[14px] leading-none font-semibold text-white transition-colors hover:bg-primary-hover"
-          onClick={() => navigate('/', { replace: true })}
+          onClick={() => navigate('/dashboard', { replace: true })}
         >
           Go to Dashboard
           <ArrowRight className="size-[16px]" />

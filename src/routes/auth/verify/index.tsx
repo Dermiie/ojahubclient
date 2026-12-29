@@ -110,7 +110,9 @@ export default function Verify() {
       {
         // A new account has no business yet, so it goes to onboarding.
         onSuccess: (user) => {
-          const nextPage = user.businessId ? '/' : '/onboarding/step-one';
+          const nextPage = user.businessId
+            ? '/dashboard'
+            : '/onboarding/step-one';
           toast.success('Email verified', {
             description: user.businessId
               ? 'Welcome back to OjaHub.'

@@ -17,7 +17,6 @@ import {
 
 import DashboardOverview from './Dashboard';
 import DashboardLayout from './Dashboard/layout';
-import LandingPage from './landing';
 import LoadErrorBoundary from '@/components/provider/load-error-boundary';
 
 const routes: RouteObject[] = [
@@ -36,7 +35,11 @@ const routes: RouteObject[] = [
       // PUBLIC LANDING PAGE (pre-rendered for SEO, see scripts/prerender.mjs)
       {
         index: true,
-        Component: LandingPage,
+        lazy: async () => {
+          const { default: Component } = await import('./landing');
+          return { Component };
+        },
+        // Component: LandingPage,
         handle: {
           seo: {
             title: 'Run your market business from your phone',
@@ -188,10 +191,6 @@ const routes: RouteObject[] = [
           {
             Component: DashboardLayout,
             children: [
-              {
-                index: true,
-                Component: DashboardOverview,
-              },
               {
                 path: 'dashboard',
                 Component: DashboardOverview,
