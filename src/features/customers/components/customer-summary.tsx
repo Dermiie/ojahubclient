@@ -186,13 +186,13 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
   const owedCard = (
     <div className="relative h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] overflow-hidden bg-secondary-active text-text-inverse">
       <CardRings />
-          <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-text-secondary-inverse">
+          <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-background-card">
             Owed to you
           </p>
           <p className="relative text-h3-bold text-text-inverse">
             {formatNaira(totalOwed)}
           </p>
-          <p className="relative text-b2-medium text-text-secondary-inverse">
+          <p className="relative text-b2-medium text-background-card">
         {owingCount} customer{owingCount === 1 ? "" : "s"} on “book me down”
       </p>
     </div>
@@ -230,19 +230,19 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
         {/* Owed to you */}
         <div className="relative h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] overflow-hidden bg-secondary-active text-text-inverse">
           <CardRings />
-          <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-text-secondary-inverse">
+          <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-background-card">
             Owed to you
           </p>
           <p className="relative text-h3-bold text-text-inverse">
             {formatNaira(totalOwed)}
           </p>
-          <p className="relative text-b2-medium text-text-secondary-inverse">
+          <p className="relative text-b2-medium text-background-card">
             {owingCount} customer{owingCount === 1 ? "" : "s"} on “book me down”
           </p>
         </div>
 
         {/* Customers */}
-    <div className="h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-border-default bg-background-main">
+    <div className="h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-border-default bg-background-main hover:shadow-md">
       <p className="text-b1-medium text-text-primary">Customers</p>
       <p className="text-h3-bold text-[#101A14]">
         {customers.length}

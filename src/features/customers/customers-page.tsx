@@ -30,9 +30,21 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogAction,
-} from '@/components/ui/alert-dialog';
+} from "@/components/ui/alert-dialog";
+// PASTA: Shadcn Pagination components
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 const EXTENDED_KEY = 'ojahub-customers-extended';
+
+// PASTA: Page size for the customers table
+const PAGE_SIZE = 8;
 
 type View =
   | { name: 'list' }
@@ -124,6 +136,8 @@ export default function CustomersPage() {
   const [loaded, setLoaded] = useState(false);
   // FREEDOM: Controls the customer deletion success modal.
   const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
+  // PASTA: Current page for table pagination
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     let list = readExtended();
@@ -177,6 +191,19 @@ export default function CustomersPage() {
       return matchesSearch && matchesFilter(c, filter);
     });
   }, [customers, search, filter]);
+
+  // PASTA: Reset to first page whenever search or filter changes
+  useEffect(() => {
+    setPage(1);
+  }, [search, filter]);
+
+  // PASTA: Pagination calculations
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginated = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, currentPage]);
 
   const selectedCustomer =
     view.name === 'detail' || view.name === 'form'
@@ -361,9 +388,10 @@ export default function CustomersPage() {
           </div>
 
           <div className="mt-5.5 lg:mt-0">
+            {/* PASTA: Pass only the current page of customers */}
             <CustomersTable
-              customers={filtered}
-              onSelect={(c) => setView({ name: 'detail', customerId: c.id })}
+              customers={paginated}
+              onSelect={(c) => setView({ name: "detail", customerId: c.id })}
               // Resets both search and filter when clearing the empty state.
               onClearFilters={() => {
                 setSearch('');
@@ -371,6 +399,60 @@ export default function CustomersPage() {
               }}
             />
           </div>
+
+          {/* PASTA: Shadcn pagination controls (only when more than one page) */}
+          {filtered.length > PAGE_SIZE && (
+            <Pagination className="mt-4">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setPage((p) => Math.max(1, p - 1));
+                    }}
+                    aria-disabled={currentPage <= 1}
+                    className={
+                      currentPage <= 1 ? "pointer-events-none opacity-50" : undefined
+                    }
+                  />
+                </PaginationItem>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (pageNum) => (
+                    <PaginationItem key={pageNum}>
+                      <PaginationLink
+                        href="#"
+                        isActive={pageNum === currentPage}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPage(pageNum);
+                        }}
+                      >
+                        {pageNum}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ),
+                )}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setPage((p) => Math.min(totalPages, p + 1));
+                    }}
+                    aria-disabled={currentPage >= totalPages}
+                    className={
+                      currentPage >= totalPages
+                        ? "pointer-events-none opacity-50"
+                        : undefined
+                    }
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )}
         </>
       )}
     </div>
