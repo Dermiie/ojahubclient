@@ -33,7 +33,7 @@ const PERIOD_LABELS: Record<PlanId, string> = {
 
 const DEFAULT_PLAN: PlanId = 'yearly';
 
-const DASHBOARD = '/';
+const DASHBOARD = '/dashboard';
 
 const PAYMENT_CALLBACK = '/payment/callback';
 

@@ -3,7 +3,7 @@
 
 // where the buttons go (these routes already exist in routes/index.tsx)
 export const LINKS = {
-  home: '/home',
+  home: '/',
   signIn: '/auth/login',
   startTrial: '/auth/register',
   about: '/about-us',
@@ -21,16 +21,38 @@ export const NAV_LINKS = [
 
 // smooth scroll to a section (sections have scroll-mt so the sticky menu does not cover them)
 export function scrollToSection(id: string) {
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document
+    .getElementById(id)
+    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // "Built for the way your oja trades" photos
 export const MARKETS = [
-  { id: 'balogun', name: 'Balogun', place: 'Lagos', detail: 'Lagos. Fabrics and lace' },
+  {
+    id: 'balogun',
+    name: 'Balogun',
+    place: 'Lagos',
+    detail: 'Lagos. Fabrics and lace',
+  },
   { id: 'alaba', name: 'Alaba', place: 'Lagos', detail: 'Lagos. Electronics' },
-  { id: 'ariaria', name: 'Ariaria', place: 'Aba', detail: 'Aba. Shoes and bags' },
-  { id: 'kantin-kwari', name: 'Kantin Kwari', place: 'Kano', detail: 'Kano. Textiles' },
-  { id: 'tejuosho', name: 'Tejuosho', place: 'Lagos', detail: 'Lagos. Electronics' },
+  {
+    id: 'ariaria',
+    name: 'Ariaria',
+    place: 'Aba',
+    detail: 'Aba. Shoes and bags',
+  },
+  {
+    id: 'kantin-kwari',
+    name: 'Kantin Kwari',
+    place: 'Kano',
+    detail: 'Kano. Textiles',
+  },
+  {
+    id: 'tejuosho',
+    name: 'Tejuosho',
+    place: 'Lagos',
+    detail: 'Lagos. Electronics',
+  },
 ] as const;
 
 // the four steps
