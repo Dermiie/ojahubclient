@@ -7,6 +7,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@custom-variant shorter (@media (max-height: 720px));
+@custom-variant shortest (@media (max-height: 560px));
+
 /* ==========================================================================
    1. OJAHUB DESIGN TOKENS (from Figma › Approved designs ✅)
    Every token here becomes a utility: --color-text-primary → text-text-primary,
@@ -28,9 +31,22 @@
   /* ---- Secondary (Figma: secondary/*) ----  bg-secondary-base */
   --color-secondary-base: #c4935f;
   --color-secondary-active: #8a5a33;
+  --color-secondary-light: #f8f1e8;
   /* ---- Semantic (Figma: semantic/success/*) ----  bg-success-base · bg-success-light */
   --color-success-base: #22a55b;
   --color-success-light: #e8f6ec;
+
+  /* ---- Semantic warning (orange) ----  bg-warning-base · bg-warning-hover · bg-warning-light · bg-warning-subtle
+       Same roles as the primary scale. Values are Tailwind's orange for now;
+       replace with the Figma hex when the designers add it. */
+  --color-warning-base: #ea580c;
+  --color-warning-hover: #c2410c;
+  --color-warning-light: #fed7aa;
+  --color-warning-subtle: #fff7ed;
+
+  --color-error-base: #b42318;
+  --color-error-light: #fee4e2;
+  --color-error-subtle: #fef3f2;
 
   /* ---- Text (Figma: text/*) ----
        text-text-primary · text-text-secondary · text-text-tertiary · text-text-disabled
@@ -56,6 +72,8 @@
 
   /* ---- Icon (Figma: icon/*) ----  text-icon-grey */
   --color-icon-grey: #5d6862;
+
+  --shadow-toast: 0 12px 32px -8px rgb(31 42 36 / 0.18);
 
   /* ---- Typography (Figma text styles) ----
        Size, line-height, weight and tracking are baked in, one class per Figma style,
@@ -213,7 +231,7 @@
   --muted-foreground: var(--color-text-secondary);
   --accent: var(--color-primary-subtle);
   --accent-foreground: var(--color-primary-active);
-  --destructive: oklch(0.577 0.245 27.325); /* not in Figma — shadcn default */
+  --destructive: var(--color-error-base); /* not in Figma — shadcn default */
   --border: var(--color-border-default);
   --input: var(--color-border-default);
   --ring: var(--color-primary-base);

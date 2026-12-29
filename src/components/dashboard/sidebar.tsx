@@ -1,5 +1,6 @@
-import { NavLink, useLocation } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 
+import logo from '@/assets/logo/Logo-forgot password.svg';
 import {
   House,
   FileText,
@@ -9,7 +10,6 @@ import {
   ArrowLeftRight,
   CreditCard,
   Settings,
-  CalendarDays,
   PanelLeftClose,
   Tags,
   Bell,
@@ -17,13 +17,26 @@ import {
   ChevronRight,
   CircleHelp,
   LogOut,
-  Plus,
+  Menu,
 } from 'lucide-react';
+import SidebarPlan from './sidebarBar';
+import { getInitials } from '@/lib/utils';
+import { useUser } from '@/provider/user-context';
+import { useLogout } from '@/api/auth/authApi';
+import { useOnboardingState } from '@/api/onboarding/onboarding';
+import { toast } from '@/lib/toast';
+
+const LOGIN = '/auth/login';
+const SUPPORT = '/support';
+
+/** "owner" → "Owner" */
+const roleLabel = (role?: string) =>
+  role ? role[0].toUpperCase() + role.slice(1) : '';
 
 const navigationGroups = [
   {
     title: 'Overview',
-    items: [{ label: 'Home', path: '/', icon: House }],
+    items: [{ label: 'Home', path: '/dashboard', icon: House }],
   },
   {
     title: 'Sell',
@@ -115,12 +128,17 @@ const mobileNavigationGroups = [
 ];
 
 const mobileBottomNavGroup = [
-  '/',
+  '/dashboard',
   '/invoices',
   '/customers',
   '/products',
   '/locations',
   '/transfers',
+  '/payments',
+  '/settings/business-profile',
+  '/settings/billings',
+  '/settings/payout',
+  '/settings/account-security',
 ];
 
 type SidebarProps = {
@@ -139,26 +157,52 @@ export default function Sidebar({
   onMobileClose,
 }: SidebarProps) {
   const { pathname } = useLocation();
+  const { user } = useUser();
+  const navigate = useNavigate();
+  const { data: onboarding } = useOnboardingState();
+  const { mutate: logout, isPending: isLoggingOut } = useLogout();
+
+  const profileSubtitle = [roleLabel(user?.role), onboarding?.business?.name]
+    .filter(Boolean)
+    .join(' · ');
+
+  const handleSupport = () => {
+    onMobileClose();
+    navigate(SUPPORT);
+  };
+
+  const handleLogout = () => {
+    // onSettled: the session is cleared even if the request fails
+    logout(undefined, {
+      onSettled: () => {
+        onMobileClose();
+        toast.success("You've logged out", {
+          description: 'See you again soon.',
+        });
+        navigate(LOGIN, { replace: true });
+      },
+    });
+  };
 
   return (
     <>
       {/* DESKTOP SIDEBAR */}
       <aside
-        className={`fixed left-0 top-0 z-40 hidden h-screen shrink-0 flex-col gap-7 border-r border-border-default bg-white pt-7 pb-6 transition-[width] duration-300 ease-in-out lg:flex ${
+        className={`fixed left-0 top-0 z-40 hidden h-dvh shrink-0 flex-col gap-7 overflow-hidden border-r border-border-default bg-white pt-7 pb-6 transition-[width] duration-300 ease-in-out shorter:gap-4 shorter:py-4 shortest:gap-3 shortest:py-3 lg:flex ${
           collapsed ? 'w-[80px] px-2' : 'w-[260px] px-[14px]'
         }`}
       >
         {/* BRAND */}
         <div
-          className={`flex h-10 shrink-0 items-center ${
+          className={`flex h-10 shrink-0 items-center shortest:h-8 ${
             collapsed ? 'justify-center' : 'justify-between px-3'
           }`}
         >
           {!collapsed && (
             <img
-              src="/src/assets/logo/Logo-forgot password.svg"
+              src={logo}
               alt="ojahub logo"
-              className="h-[39.86px] w-[106px] object-contain"
+              className="h-[39.86px] w-[106px] object-contain shortest:h-8"
             />
           )}
 
@@ -178,16 +222,19 @@ export default function Sidebar({
         </div>
 
         {/* DESKTOP NAVIGATION */}
-        <nav className="flex w-full flex-col gap-5">
+        <nav className="flex w-full flex-col gap-5 shorter:gap-3">
           {navigationGroups.map((group) => (
-            <div key={group.title} className="flex w-full flex-col gap-2">
+            <div
+              key={group.title}
+              className="flex w-full flex-col gap-2 shorter:gap-1"
+            >
               {!collapsed && (
-                <h2 className="px-[13px] text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
+                <h2 className="px-[13px] text-[11px] font-semibold uppercase tracking-wide text-text-secondary shortest:hidden">
                   {group.title}
                 </h2>
               )}
 
-              <div className="flex w-full flex-col gap-1">
+              <div className="flex w-full flex-col gap-1 shorter:gap-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
 
@@ -195,10 +242,10 @@ export default function Sidebar({
                     <NavLink
                       key={item.path}
                       to={item.path}
-                      end={item.path === '/'}
+                      end={item.path === '/dashboard'}
                       title={collapsed ? item.label : undefined}
                       className={({ isActive }) =>
-                        `flex h-[38px] w-full shrink-0 items-center rounded-[9px] text-[14px] font-medium transition-all duration-200 ${
+                        `flex h-[38px] w-full shrink-0 items-center rounded-[9px] shorter:h-8 shortest:h-7 text-[14px] font-medium transition-all duration-200 ${
                           collapsed
                             ? 'justify-center px-0'
                             : 'justify-start gap-[11px] px-[14px]'
@@ -223,29 +270,7 @@ export default function Sidebar({
         </nav>
 
         {/* YEARLY PLAN */}
-        {!collapsed && (
-          <div className="mt-auto flex h-[88px] w-full shrink-0 flex-col gap-3 rounded-xl bg-[#F8F1E8] px-[10px] py-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarDays size={16} className="text-[#8A5A33]" />
-
-                <span className="text-sm font-semibold text-text-primary">
-                  Yearly Plan
-                </span>
-              </div>
-
-              <span className="text-xs font-semibold text-[#8A5A33]">
-                -- days left
-              </span>
-            </div>
-
-            <div className="h-[5px] w-full rounded-full border border-[#8A5A33] bg-[#8A5A33]" />
-
-            <button className="text-left text-xs font-semibold text-[#8A5A33] hover:underline">
-              Manage plan
-            </button>
-          </div>
-        )}
+        {!collapsed && <SidebarPlan />}
       </aside>
 
       {/* MOBILE AND TABLET NAVIGATION */}
@@ -274,17 +299,15 @@ export default function Sidebar({
           <div className="mb-4 flex shrink-0 items-center justify-between px-1">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-base text-sm font-semibold text-white">
-                AO
+                {getInitials(user?.name || '')}
               </div>
 
               <div>
                 <h2 className="text-sm font-semibold text-text-primary">
-                  Anthony Omeh
+                  {user?.name}
                 </h2>
 
-                <p className="text-xs text-text-secondary">
-                  Owner · Organization name
-                </p>
+                <p className="text-xs text-text-secondary">{profileSubtitle}</p>
               </div>
             </div>
           </div>
@@ -355,7 +378,10 @@ export default function Sidebar({
               </h3>
 
               <div className="rounded-2xl bg-gray-100 px-3">
-                <button className="flex w-full items-center gap-3 border-b border-border-default py-3 text-left">
+                <button
+                  onClick={handleSupport}
+                  className="flex w-full items-center gap-3 border-b border-border-default py-3 text-left"
+                >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white">
                     <CircleHelp size={17} />
                   </div>
@@ -371,12 +397,18 @@ export default function Sidebar({
                   <ChevronRight size={17} />
                 </button>
 
-                <button className="flex w-full items-center gap-3 py-3 text-left text-red-500">
+                <button
+                  onClick={handleLogout}
+                  disabled={isLoggingOut}
+                  className="flex w-full items-center gap-3 py-3 text-left text-red-500"
+                >
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50">
                     <LogOut size={17} />
                   </div>
 
-                  <span className="text-sm font-medium">Log out</span>
+                  <span className="text-sm font-medium">
+                    {isLoggingOut ? 'Logging out...' : 'Log out'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -385,38 +417,7 @@ export default function Sidebar({
 
         {/* FIXED MOBILE BOTTOM NAVIGATION */}
         {mobileBottomNavGroup.includes(pathname) && (
-          <nav className="fixed bottom-0 left-0 z-50 h-16 w-full lg:hidden">
-            {/* CURVED NAVIGATION BACKGROUND */}
-            <svg
-              className="absolute inset-0 h-full w-full"
-              viewBox="0 0 400 82"
-              preserveAspectRatio="none"
-            >
-              <defs>
-                <filter
-                  id="navShadow"
-                  x="-10%"
-                  y="-50%"
-                  width="120%"
-                  height="200%"
-                >
-                  <feGaussianBlur stdDeviation="5" />
-                </filter>
-              </defs>
-
-              <path
-                d="M0 1 H135 C145 1 153 8 160 16 C170 29 181 30 200 30 C219 30 230 29 240 16 C247 8 255 1 265 1 H400 V82 H0 Z"
-                fill="#000000"
-                opacity="0.08"
-                filter="url(#navShadow)"
-              />
-
-              <path
-                d="M0 0 H135 C145 0 153 7 160 15 C170 28 181 29 200 29 C219 29 230 28 240 15 C247 7 255 0 265 0 H400 V82 H0 Z"
-                fill="white"
-              />
-            </svg>
-
+          <nav className="fixed bottom-0 left-0 z-50 h-16 w-full lg:hidden rounded-t-2xl bg-background-main shadow-[0_-2px_8px_rgba(0,0,0,0.08)]">
             {/* NAVIGATION ITEMS */}
             <div className="relative z-10 flex h-full items-center justify-around px-2">
               {/* HOME */}
@@ -448,27 +449,6 @@ export default function Sidebar({
                 <span>Invoices</span>
               </NavLink>
 
-              {/* CENTRAL PLUS */}
-              <div className="flex flex-1 justify-center">
-                <button
-                  onClick={() =>
-                    mobileOpen ? onMobileClose() : onMobileOpen()
-                  }
-                  aria-label={
-                    mobileOpen ? 'Close navigation' : 'Open navigation'
-                  }
-                  aria-expanded={mobileOpen}
-                  className="absolute -top-[30px] flex h-[50px] w-[50px] items-center justify-center rounded-full bg-[#2D9360] text-white shadow-lg transition-transform duration-300 active:scale-95"
-                >
-                  <Plus
-                    size={32}
-                    className={`transition-transform duration-500 ${
-                      mobileOpen ? 'rotate-45' : ''
-                    }`}
-                  />
-                </button>
-              </div>
-
               {/* PRODUCTS */}
               <NavLink
                 to="/products"
@@ -496,6 +476,15 @@ export default function Sidebar({
                 <Users size={23} />
                 <span>Customers</span>
               </NavLink>
+              <button
+                onClick={() => (mobileOpen ? onMobileClose() : onMobileOpen())}
+                className={`flex flex-1 flex-col items-center gap-1 text-xs ${
+                  mobileOpen ? 'text-primary-base' : 'text-[#9AA6A2]'
+                }`}
+              >
+                <Menu size={23} />
+                <span>Menu</span>
+              </button>
             </div>
           </nav>
         )}

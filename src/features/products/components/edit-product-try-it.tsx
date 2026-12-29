@@ -7,6 +7,8 @@ type Props = {
   retailPrice: string;
   bulkPrice: string;
   breaks: PriceBreak[];
+  // true while the changes are being sent to the server
+  saving?: boolean;
   onSave: () => void;
 };
 
@@ -35,6 +37,7 @@ export default function EditProductTryIt({
   retailPrice,
   bulkPrice,
   breaks,
+  saving = false,
   onSave,
 }: Props) {
   return (
@@ -88,13 +91,14 @@ export default function EditProductTryIt({
         These prices fill in automatically when you create <br />an invoice.
       </p>
 
-      {/* white save button */}
+      {/* white save button, locked while saving so nobody clicks twice */}
       <button
         type="button"
         onClick={onSave}
-        className="relative h-[40px] w-full cursor-pointer rounded-[60px] bg-white px-[25px] py-[12px] text-[16px] font-medium leading-[1.3] tracking-[-0.02em] text-[#1C5E3A]"
+        disabled={saving}
+        className="relative h-[40px] w-full cursor-pointer rounded-[60px] bg-white px-[25px] py-[12px] text-[16px] font-medium leading-[1.3] tracking-[-0.02em] text-[#1C5E3A] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        Save Product
+        {saving ? "Saving..." : "Save Product"}
       </button>
     </div>
   );

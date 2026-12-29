@@ -9,6 +9,8 @@ import type { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLogin } from '@/api/auth/authApi';
 import { parseApiError } from '@/api/api';
+import { toast } from '@/lib/toast';
+import { getGreeting } from '@/lib/dateAndTime';
 
 type LoginValues = z.infer<typeof loginSchema>;
 
@@ -18,7 +20,7 @@ const FIELDS: (keyof LoginValues)[] = ['emailOrPhone', 'password'];
 function safeRedirect(target: string | null): string {
   if (target && target.startsWith('/') && !target.startsWith('//'))
     return target;
-  return '/';
+  return '/dashboard';
 }
 
 /*
@@ -65,12 +67,15 @@ export default function Login() {
   const onFormSubmit = (data: LoginValues) => {
     clearErrors('root');
     setNeedsEmailToVerify(false);
-    console.log(data);
 
     login(data, {
       // useLogin has cached the user, so the guards see the new session.
       // protectedLoader sends a user without a business on to onboarding.
-      onSuccess: () => {
+      onSuccess: (user) => {
+        const { greeting, firstName } = getGreeting(user.name);
+        toast.success(`${greeting}, ${firstName}`, {
+          description: "You're logged in.",
+        });
         navigate(safeRedirect(searchParams.get('redirectTo')), {
           replace: true,
         });

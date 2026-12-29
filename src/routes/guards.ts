@@ -5,7 +5,7 @@ import { redirect, type LoaderFunctionArgs } from 'react-router';
 
 const LOGIN = '/auth/login';
 const ONBOARDING_START = '/onboarding/step-one';
-const APP_HOME = '/';
+const APP_HOME = '/dashboard';
 
 const LAST_ONBOARDING_STEP = 4;
 
@@ -45,6 +45,9 @@ function toLogin(request: Request) {
 
 /** Logged in + has a business. For the main app. */
 export async function protectedLoader({ request }: LoaderFunctionArgs) {
+  if (import.meta.env.DEV && import.meta.env.VITE_BYPASS_AUTH === 'true') {
+    return null;
+  }
   const user = await getUser();
   if (!user) throw toLogin(request);
   if (!user.businessId) throw redirect(ONBOARDING_START);

@@ -5,7 +5,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { api, type ApiSuccess } from '../api';
-import { onboardingKeys, type OnboardingState } from '../onboarding/onboarding';
+import {
+  onboardingKeys,
+  type OnboardingState,
+  type PaymentStart,
+} from '../onboarding/onboarding';
 
 export const PLAN_IDS = ['monthly', 'six_months', 'yearly'] as const;
 
@@ -67,6 +71,21 @@ export const PLANS: Plan[] = [
   { id: 'yearly', label: 'Yearly', priceKobo: 4800000, months: 12 }, // ₦48,000
 ];
 
+/**
+ * How much of the current plan is left, from 0 to 100, for the progress bars.
+ * A trial lasts TRIAL_DAYS. A paid plan is counted as 30 days a month.
+ */
+export function percentLeft(subscription: Subscription): number {
+  const plan = PLANS.find((item) => item.id === subscription.plan);
+  const totalDays =
+    subscription.plan === FREE_TRIAL_PLAN_ID
+      ? TRIAL_DAYS
+      : (plan?.months ?? 1) * 30;
+
+  const percent = Math.round((subscription.daysLeft / totalDays) * 100);
+  return Math.min(100, Math.max(0, percent));
+}
+
 // ---------- Query keys ----------
 
 export const subscriptionKeys = {
@@ -97,6 +116,19 @@ export async function verifyPayment(
 ): Promise<VerifyPaymentResult> {
   const { data } = await api.post<ApiSuccess<VerifyPaymentResult>>(
     `/api/payment/verify/${encodeURIComponent(reference)}`,
+  );
+  return data.body;
+}
+
+/**
+ * POST /api/payment/initialize: starts a Paystack payment for a plan.
+ * Used to renew or upgrade after onboarding.
+ * The backend refuses it (409) while a paid plan is still running.
+ */
+export async function initializePayment(plan: PlanId): Promise<PaymentStart> {
+  const { data } = await api.post<ApiSuccess<PaymentStart>>(
+    '/api/payment/initialize',
+    { plan },
   );
   return data.body;
 }
@@ -138,3 +170,6 @@ export function useVerifyPayment() {
     },
   });
 }
+
+export const useInitializePayment = () =>
+  useMutation({ mutationFn: initializePayment });

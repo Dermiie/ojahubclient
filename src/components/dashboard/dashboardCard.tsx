@@ -5,7 +5,7 @@ import { Button } from '../ui/button';
 export default function DashboardCard() {
   return (
     <div className="relative flex gap-[6.201px] overflow-hidden rounded-[24.805px] bg-primary-active px-[20.671px] py-10 text-text-inverse">
-      <div className="w-[55%] space-y-3">
+      <div className=" md:w-[55%] space-y-3">
         <img
           src={ringsImage}
           alt=""
@@ -21,19 +21,20 @@ export default function DashboardCard() {
         </div>
         <div className="flex flex-col gap-3 mt-8">
           <Button
-            className={'bg-background-main text-text-primary rounded-lg w-fit'}
+            className={'bg-background-main text-text-primary rounded-2xl w-fit'}
           >
             + Create first invoice
           </Button>
           <Button
             variant={'outline'}
-            className={'bg-primary-active rounded-lg w-fit'}
+            className={'bg-primary-active rounded-2xl w-fit'}
           >
             See how it works
           </Button>
+          z
         </div>
       </div>
-      <div className="w-[45%] flex items-center justify-center">
+      <div className="w-[45%] flex items-center justify-center  hidden md:flex">
         <img src={cardImage} className="size-60 object-contain" />
       </div>
     </div>

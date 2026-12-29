@@ -33,6 +33,13 @@ export type Product = {
   retailPrice: number;
   stock: Record<string, number>;
   lowStockLevel: number;
+  // the price tiers exactly as the server has them, used when editing prices
+  serverPrices?: {
+    priceProfileId: string;
+    minQuantity: number;
+    maxQuantity: number | null;
+    priceKobo: number;
+  }[];
 };
 
 export type StockFilter = "all" | "low";

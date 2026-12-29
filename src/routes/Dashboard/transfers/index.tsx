@@ -1,8 +1,4 @@
+// points to the real transfer page from features/transfers....
+import Transfers from '@/features/transfers/index';
 
-const index = () => {
-  return (
-    <div className="flex justify-center items-center w-full h-full">index</div>
-  )
-}
-
-export default index
+export default Transfers;

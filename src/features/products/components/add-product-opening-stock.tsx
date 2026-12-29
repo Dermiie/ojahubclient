@@ -3,35 +3,7 @@ import shopIcon from "../assets/icons/shop.svg";
 import warehouseBoxIcon from "../assets/icons/warehouse-box.svg";
 import minusIcon from "../assets/icons/minus.svg";
 import plusSmallIcon from "../assets/icons/plus-small.svg";
-
-// the locations from the design, sample data until the backend gives the real ones
-const LOCATION_ROWS = [
-  {
-    id: "stall-3",
-    name: "Balogun Stall 3",
-    type: "Shop · main",
-    warehouse: false,
-  },
-  {
-    id: "maza-maza",
-    name: "Maza Maza Warehouse",
-    type: "Warehouse",
-    warehouse: true,
-  },
-  {
-    id: "trade-fair",
-    name: "Trade Fair Shop B12",
-    type: "Shop",
-    warehouse: false,
-  },
-];
-
-// the numbers when the form is empty, every location starts at 0
-export const EMPTY_STOCK: Record<string, number> = {
-  "stall-3": 0,
-  "maza-maza": 0,
-  "trade-fair": 0,
-};
+import { useLocations } from "@/api/locations/locationsApi";
 
 // the page gives us the unit, the numbers and a way to change one
 type Props = {
@@ -45,8 +17,27 @@ export default function AddProductOpeningStock({
   quantities,
   onChange,
 }: Props) {
+  // the real locations from the server
+  const { data: locations = [], isPending } = useLocations({ isActive: true });
+
+  // the rows to show, with the text under each name
+  const rows = locations.map((location) => ({
+    id: location._id,
+    name: location.name,
+    warehouse: location.type === "warehouse",
+    type:
+      location.type === "warehouse"
+        ? "Warehouse"
+        : location.isDefault
+          ? "Shop · main"
+          : "Shop",
+  }));
+
   // the total across all locations
   const total = Object.values(quantities).reduce((a, b) => a + b, 0);
+
+  // a short message while loading, or when there are no locations
+  const message = isPending ? "Loading locations..." : "No locations yet.";
 
   return (
     <>
@@ -64,13 +55,16 @@ export default function AddProductOpeningStock({
 
         {/* one row for each location */}
         <div className="flex flex-col gap-3">
-          {LOCATION_ROWS.map((row, index) => (
+          {rows.length === 0 && (
+            <span className="text-[12px] leading-[1.3] tracking-[-0.02em] text-text-secondary">
+              {message}
+            </span>
+          )}
+          {rows.map((row, index) => (
             <div
               key={row.id}
               className={`flex items-center justify-between py-2 ${
-                index < LOCATION_ROWS.length - 1
-                  ? "border-b border-[#E3E7E5]"
-                  : ""
+                index < rows.length - 1 ? "border-b border-[#E3E7E5]" : ""
               }`}
             >
               {/* icon, name and type */}
@@ -107,7 +101,7 @@ export default function AddProductOpeningStock({
                   <img src={minusIcon} alt="" className="size-[15px]" />
                 </button>
                 <span className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary">
-                  {quantities[row.id]}
+                  {quantities[row.id] ?? 0}
                 </span>
                 <button
                   type="button"
@@ -147,11 +141,16 @@ export default function AddProductOpeningStock({
 
         {/* one row for each location */}
         <div className="flex flex-col gap-3">
-          {LOCATION_ROWS.map((row, index) => (
+          {rows.length === 0 && (
+            <span className="text-[12px] leading-[1.3] tracking-[-0.02em] text-text-secondary">
+              {message}
+            </span>
+          )}
+          {rows.map((row, index) => (
             <div
               key={row.id}
               className={`flex items-center justify-between py-[3.887px] ${
-                index < LOCATION_ROWS.length - 1
+                index < rows.length - 1
                   ? "border-b-[0.486px] border-[#E3E7E5]"
                   : ""
               }`}
@@ -177,7 +176,7 @@ export default function AddProductOpeningStock({
                   <img src={minusIcon} alt="" className="size-[14.167px]" />
                 </button>
                 <span className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-text-primary">
-                  {quantities[row.id]}
+                  {quantities[row.id] ?? 0}
                 </span>
                 <button
                   type="button"

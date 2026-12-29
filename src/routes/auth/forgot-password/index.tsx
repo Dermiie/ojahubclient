@@ -5,6 +5,7 @@ import desktopLogo from '@/assets/logo/Logo-forgot password.svg';
 import forgotPasswordIcon from '@/assets/logo/forgot password icon.svg';
 import { parseApiError } from '@/api/api';
 import { useForgotPassword } from '@/api/auth/authApi';
+import { toast } from '@/lib/toast';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
@@ -38,6 +39,9 @@ export default function ForgotPassword() {
       { email: trimmedEmail },
       {
         onSuccess: () => {
+          toast.success('Code sent', {
+            description: `Check ${trimmedEmail} for your 6-digit code.`,
+          });
           navigate('/auth/verify?flow=forgot-password', {
             state: { email: trimmedEmail, codeSent: true },
           });
@@ -140,7 +144,7 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={isSending}
-                className="mt-auto w-full rounded-full bg-[#2E8B57] py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:mt-[50px] md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
+                className="mt-auto w-full rounded-full bg-primary-base py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 md:mt-[50px] md:h-[54px] md:py-0 md:text-[18px] md:font-bold"
               >
                 {isSending ? 'Sending code...' : 'Send reset code'}
               </button>

@@ -1,22 +1,26 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CUSTOMERS_STORAGE_KEY,
   fetchCustomers,
   saveCustomer,
   type Customer,
-} from "@/lib/invoices";
-import CustomersHeader from "./components/customers-header";
-import CustomersSummary from "./components/customer-summary";
+} from '@/lib/invoices';
+import CustomersHeader from './components/customers-header';
+import CustomersSummary from './components/customer-summary';
 import {
   CustomersSearch,
   CustomersFilterChips,
-} from "./components/customer-filters";
-import CustomersTable from "./components/customers-table";
-import CustomersEmpty from "./components/customers-empty";
-import CustomerDetail from "./components/customer-detail";
-import NewCustomerForm from "./components/customer-form";
-import { SAMPLE_CUSTOMERS } from "./data/sample-data";
-import type { CustomerFilter, CustomerRecord, PriceProfile } from "./types/customer";
+} from './components/customer-filters';
+import CustomersTable from './components/customers-table';
+import CustomersEmpty from './components/customers-empty';
+import CustomerDetail from './components/customer-detail';
+import NewCustomerForm from './components/customer-form';
+import { SAMPLE_CUSTOMERS } from './data/sample-data';
+import type {
+  CustomerFilter,
+  CustomerRecord,
+  PriceProfile,
+} from './types/customer';
 // FREEDOM: Shadcn AlertDialog components for deletion success feedback.
 import {
   AlertDialog,
@@ -37,15 +41,15 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-const EXTENDED_KEY = "ojahub-customers-extended";
+const EXTENDED_KEY = 'ojahub-customers-extended';
 
 // PASTA: Page size for the customers table
 const PAGE_SIZE = 8;
 
 type View =
-  | { name: "list" }
-  | { name: "detail"; customerId: string }
-  | { name: "form"; customerId?: string };
+  | { name: 'list' }
+  | { name: 'detail'; customerId: string }
+  | { name: 'form'; customerId?: string };
 
 function readExtended(): CustomerRecord[] {
   try {
@@ -81,14 +85,14 @@ async function syncSimpleCustomers(list: CustomerRecord[]) {
 
 function matchesFilter(c: CustomerRecord, filter: CustomerFilter): boolean {
   switch (filter) {
-    case "owing":
+    case 'owing':
       return c.balance > 0;
-    case "bulk-importer":
-      return c.priceProfile === "Bulk importer";
-    case "semi-wholesale":
-      return c.priceProfile === "Semi-wholesale";
-    case "retail":
-      return c.priceProfile === "Retail";
+    case 'bulk-importer':
+      return c.priceProfile === 'Bulk importer';
+    case 'semi-wholesale':
+      return c.priceProfile === 'Semi-wholesale';
+    case 'retail':
+      return c.priceProfile === 'Retail';
     default:
       return true;
   }
@@ -99,24 +103,24 @@ function matchesFilter(c: CustomerRecord, filter: CustomerFilter): boolean {
 // Baltimore: Normalize Nigerian phone numbers so different formats
 // can be compared consistently during customer searches.
 function normalizePhone(phone: string) {
-  const digits = phone.replace(/\D/g, "");
+  const digits = phone.replace(/\D/g, '');
 
   // Convert Nigerian international format to local format.
-  return digits.startsWith("234") ? `0${digits.slice(3)}` : digits;
+  return digits.startsWith('234') ? `0${digits.slice(3)}` : digits;
 }
 
-// "+2348052147730" -> "08052147730" (how the detail page shows it)
-function toLocalPhone(phone: string) {
-  return normalizePhone(phone);
-}
+// // "+2348052147730" -> "08052147730" (how the detail page shows it)
+// function toLocalPhone(phone: string) {
+//   return normalizePhone(phone);
+// }
 
-// "+2348052147730" -> "0805 214 7730" (how the list shows it)
-function formatPhone(phone: string) {
-  const local = toLocalPhone(phone);
-  return local.length === 11
-    ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`
-    : local;
-}
+// // "+2348052147730" -> "0805 214 7730" (how the list shows it)
+// function formatPhone(phone: string) {
+//   const local = toLocalPhone(phone);
+//   return local.length === 11
+//     ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`
+//     : local;
+// }
 
 // Baltimore: Remove formatting characters from the search input.
 // This allows searches with spaces, hyphens, brackets, or country codes.
@@ -126,9 +130,9 @@ function normalizePhoneSearch(search: string) {
 
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
-  const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<CustomerFilter>("all");
-  const [view, setView] = useState<View>({ name: "list" });
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<CustomerFilter>('all');
+  const [view, setView] = useState<View>({ name: 'list' });
   const [loaded, setLoaded] = useState(false);
   // FREEDOM: Controls the customer deletion success modal.
   const [showDeleteSuccess, setShowDeleteSuccess] = useState(false);
@@ -150,7 +154,7 @@ export default function CustomersPage() {
               id: c.id,
               name: c.name,
               balance: c.balance ?? 0,
-              priceProfile: "Retail" as PriceProfile,
+              priceProfile: 'Retail' as PriceProfile,
               createdAt: new Date().toISOString(),
             },
           ];
@@ -176,12 +180,12 @@ export default function CustomersPage() {
 
     return customers.filter((c) => {
       // Baltimore: Normalize each saved customer phone number before comparison.
-      const normalizedCustomerPhone = normalizePhone(c.phone ?? "");
+      const normalizedCustomerPhone = normalizePhone(c.phone ?? '');
 
       const matchesSearch =
-        term === "" ||
+        term === '' ||
         c.name.toLowerCase().includes(term) ||
-        (normalizedSearchPhone !== "" &&
+        (normalizedSearchPhone !== '' &&
           normalizedCustomerPhone.includes(normalizedSearchPhone));
 
       return matchesSearch && matchesFilter(c, filter);
@@ -202,7 +206,7 @@ export default function CustomersPage() {
   }, [filtered, currentPage]);
 
   const selectedCustomer =
-    view.name === "detail" || view.name === "form"
+    view.name === 'detail' || view.name === 'form'
       ? (customers.find(
           (c) => c.id === (view as { customerId?: string }).customerId,
         ) ?? null)
@@ -223,13 +227,13 @@ export default function CustomersPage() {
       setCustomers(next);
 
       // Clear search and filters.
-      setSearch("");
-      setFilter("all");
+      setSearch('');
+      setFilter('all');
 
       // FREEDOM: Show success modal only after deletion succeeds.
       setShowDeleteSuccess(true);
     } catch (error) {
-      console.error("Failed to delete customer:", error);
+      console.error('Failed to delete customer:', error);
     }
   };
 
@@ -240,7 +244,7 @@ export default function CustomersPage() {
   }) => {
     let next: CustomerRecord[];
 
-    if (view.name === "form" && view.customerId && selectedCustomer) {
+    if (view.name === 'form' && view.customerId && selectedCustomer) {
       next = customers.map((c) =>
         c.id === view.customerId
           ? {
@@ -255,7 +259,7 @@ export default function CustomersPage() {
       const id = payload.name
         .split(/\s+/)
         .map((p) => p[0])
-        .join("")
+        .join('')
         .slice(0, 2)
         .toUpperCase()
         .concat(String(Date.now()).slice(-3));
@@ -281,17 +285,17 @@ export default function CustomersPage() {
     writeExtended(next);
     await syncSimpleCustomers(next);
     setCustomers(next);
-    setView({ name: "list" });
+    setView({ name: 'list' });
   };
 
   // Detail view
-  if (view.name === "detail" && selectedCustomer) {
+  if (view.name === 'detail' && selectedCustomer) {
     return (
       <CustomerDetail
         customer={selectedCustomer}
-        onBack={() => setView({ name: "list" })}
+        onBack={() => setView({ name: 'list' })}
         onEdit={() =>
-          setView({ name: "form", customerId: selectedCustomer.id })
+          setView({ name: 'form', customerId: selectedCustomer.id })
         }
         // FREEDOM: Connect the confirmation modal to the actual deletion handler.
         onDelete={() => handleDeleteCustomer(selectedCustomer.id)}
@@ -300,14 +304,14 @@ export default function CustomersPage() {
   }
 
   // New / edit form
-  if (view.name === "form") {
+  if (view.name === 'form') {
     return (
       <NewCustomerForm
         initial={selectedCustomer}
         onBack={() =>
           selectedCustomer
-            ? setView({ name: "detail", customerId: selectedCustomer.id })
-            : setView({ name: "list" })
+            ? setView({ name: 'detail', customerId: selectedCustomer.id })
+            : setView({ name: 'list' })
         }
         onSave={handleSave}
       />
@@ -332,12 +336,12 @@ export default function CustomersPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          <AlertDialogFooter >
+          <AlertDialogFooter>
             <AlertDialogAction
               onClick={() => {
                 // FREEDOM: Close success modal and return to customers list.
                 setShowDeleteSuccess(false);
-                setView({ name: "list" });
+                setView({ name: 'list' });
               }}
               className="px-4 py-3 rounded-[60px] bg-primary-base text-h5-semibold text-text-inverse hover:bg-primary-hover sm:w-auto"
             >
@@ -348,12 +352,12 @@ export default function CustomersPage() {
       </AlertDialog>
 
       <div className="flex flex-col gap-3.75 lg:gap-4.5">
-        <CustomersHeader onAdd={() => setView({ name: "form" })} />
+        <CustomersHeader onAdd={() => setView({ name: 'form' })} />
       </div>
 
       {isEmpty ? (
         <div className="mt-[19.73px] lg:mt-0">
-          <CustomersEmpty onAdd={() => setView({ name: "form" })} />
+          <CustomersEmpty onAdd={() => setView({ name: 'form' })} />
         </div>
       ) : (
         <>
@@ -390,8 +394,8 @@ export default function CustomersPage() {
               onSelect={(c) => setView({ name: "detail", customerId: c.id })}
               // Resets both search and filter when clearing the empty state.
               onClearFilters={() => {
-                setSearch("");
-                setFilter("all");
+                setSearch('');
+                setFilter('all');
               }}
             />
           </div>

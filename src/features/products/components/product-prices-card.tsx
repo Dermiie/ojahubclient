@@ -39,7 +39,7 @@ export default function ProductPricesCard({ product }: { product: Product }) {
           </div>
           {/* opens the Price profile page */}
           <Link
-            to="/products/price-profile"
+            to={`/products/${product.id}/price-profile`}
             className="text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-primary-base"
           >
             Price profiles

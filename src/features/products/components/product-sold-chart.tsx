@@ -1,19 +1,34 @@
 // The Sold this week card on the Product details page: the totals and a small bar chart.
-import type { Product } from "../types";
+import type { DailySale, Product } from "../types";
+
+// the last 7 days, all on zero (used until the sales route is ready)
+function emptyWeek(): { revenue: number; days: DailySale[] } {
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const days: DailySale[] = [];
+  // the 6 days before today, oldest first
+  for (let ago = 6; ago >= 1; ago--) {
+    const date = new Date();
+    date.setDate(date.getDate() - ago);
+    days.push({ day: names[date.getDay()], quantity: 0 });
+  }
+  days.push({ day: "Today", quantity: 0 });
+  return { revenue: 0, days };
+}
 
 export default function ProductSoldChart({ product }: { product: Product }) {
-  const sales = product.weeklySales;
-  // no sales data, no card
-  if (!sales) return null;
+  // TODO: use the real sales when the sales route is ready
+  const sales = product.weeklySales ?? emptyWeek();
 
   // the total sold this week
   const total = sales.days.reduce((sum, day) => sum + day.quantity, 0);
-  // the biggest day, so the tallest bar fills the chart
-  const max = Math.max(...sales.days.map((day) => day.quantity));
+  // the biggest day, so the tallest bar fills the chart (at least 1, so zero sales do not break it)
+  const max = Math.max(1, ...sales.days.map((day) => day.quantity));
   // the best day before today gets the medium green
   const earlier = sales.days.slice(0, -1);
   const best = Math.max(...earlier.map((day) => day.quantity));
-  const bestIndex = earlier.findIndex((day) => day.quantity === best);
+  // when nothing was sold there is no best day
+  const bestIndex =
+    best > 0 ? earlier.findIndex((day) => day.quantity === best) : -1;
 
   return (
     <>
@@ -45,7 +60,9 @@ export default function ProductSoldChart({ product }: { product: Product }) {
                 <div className="flex h-[111.71px] items-end">
                   <div
                     className={`w-[43.84px] rounded-[12.98px] ${color}`}
-                    style={{ height: `${(day.quantity / max) * 64.45}px` }}
+                    style={{
+                      height: `${Math.max((day.quantity / max) * 64.45, 4)}px`,
+                    }}
                   />
                 </div>
                 <span className="mt-[5.79px] text-[12px] leading-[16px] tracking-[-0.02em] text-text-secondary">
@@ -87,7 +104,9 @@ export default function ProductSoldChart({ product }: { product: Product }) {
               >
                 <div
                   className={`w-full rounded-[9.2px] ${color}`}
-                  style={{ height: `${(day.quantity / max) * 57.6}px` }}
+                  style={{
+                    height: `${Math.max((day.quantity / max) * 57.6, 4)}px`,
+                  }}
                 />
                 <span
                   className={`text-[10px] font-medium leading-[1.3] tracking-[-0.02em] ${

@@ -1,8 +1,4 @@
+// points to the real settings page from features/settings....
+import SettingsLayout from '@/features/settings';
 
-const index = () => {
-  return (
-    <div className="flex justify-center items-center w-full h-full">Settings</div>
-  )
-}
-
-export default index
+export default SettingsLayout;

@@ -10,8 +10,8 @@ export function formatDate(isoDate: string): string {
   return dateFormat.format(date);
 }
 
-export function getGreeting(fullName: string): string {
-  const firstName = fullName.trim().split(/\s+/)[0];
+export function getGreeting(fullName: string) {
+  const firstName = fullName.trim().split(/\s+/)[0] || '';
   const hour = new Date().getHours();
 
   let greeting: string;
@@ -24,5 +24,5 @@ export function getGreeting(fullName: string): string {
     greeting = 'Good evening';
   }
 
-  return `${greeting}, ${firstName}`;
+  return { greeting, firstName };
 }

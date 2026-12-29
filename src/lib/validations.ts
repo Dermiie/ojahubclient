@@ -30,6 +30,20 @@ export const strongPasswordSchema = z
     message: 'Password must contain at least one number',
   });
 
+export const changePasswordSchema = z
+  .object({
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
+    newPassword: strongPasswordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((values) => values.newPassword === values.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+
 export function toInternationalPhone(value: string): string {
   let digits = value.replace(/\D/g, '');
   if (digits.startsWith('234')) digits = digits.slice(3);

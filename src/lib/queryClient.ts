@@ -1,6 +1,7 @@
 import { parseApiError, type ApiErrorBody } from '@/api/api';
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import axios, { type AxiosError } from 'axios';
+import { toast } from '@/lib/toast';
 
 declare module '@tanstack/react-query' {
   interface Register {
@@ -11,7 +12,7 @@ declare module '@tanstack/react-query' {
 function notifyGlobalError(err: unknown) {
   const { status, message } = parseApiError(err);
   if (status === 0 || status === 429 || status >= 500) {
-    // replace with your toast library, e.g. toast.error(message)
+    toast.error(message, { id: message, duration: 6000 });
     console.error(message);
   }
 }

@@ -25,7 +25,7 @@ export default function DashboardLayout() {
       >
         <Navbar />
 
-        <main className="px-3 py-4 pb-28 sm:px-5 sm:py-6 lg:pb-6 lg:px-7">
+        <main className="px-3 py-4 pb-28 sm:px-5 sm:py-6 lg:pb-6 lg:px-7 lg:pt-3">
           <Outlet />
         </main>
       </div>

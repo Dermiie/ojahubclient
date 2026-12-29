@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import StepProgress from '@/components/ui/stepProgress';
 import { formatNaira } from '@/lib/money';
 import { openPaystackPopup } from '@/lib/paystack';
+import { toast } from '@/lib/toast';
 import { cn } from 'cn';
 import { ArrowRight, Clock4 } from 'lucide-react';
 import { useState } from 'react';
@@ -32,7 +33,7 @@ const PERIOD_LABELS: Record<PlanId, string> = {
 
 const DEFAULT_PLAN: PlanId = 'yearly';
 
-const DASHBOARD = '/';
+const DASHBOARD = '/dashboard';
 
 const PAYMENT_CALLBACK = '/payment/callback';
 
@@ -104,6 +105,9 @@ export default function StepFour() {
       { plan: FREE_TRIAL_PLAN_ID },
       {
         onSuccess: () => {
+          toast.success('Your free trial has started', {
+            description: `Enjoy every feature free for ${TRIAL_DAYS} days.`,
+          });
           navigate(DASHBOARD, { replace: true });
         },
       },
