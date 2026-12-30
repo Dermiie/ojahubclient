@@ -145,19 +145,15 @@ function useSwitchSession() {
   };
 }
 
-function useStartSession() {
-  const queryClient = useQueryClient();
-  return (user: User) => queryClient.setQueryData(authKeys.me, user);
-}
-
-/** Shared by every route that ends a session. */
-// function useEndSession() {
+// function useStartSession() {
 //   const queryClient = useQueryClient();
-//   return () => {
-//     queryClient.clear(); // drop the previous user's cached data
-//     queryClient.setQueryData(authKeys.me, null); // known logged-out, no /me refetch
-//   };
+//   return (user: User) => queryClient.setQueryData(authKeys.me, user);
 // }
+
+function useStartSession() {
+  const switchSession = useSwitchSession();
+  return (user: User) => switchSession(user);
+}
 
 function useEndSession() {
   const switchSession = useSwitchSession();

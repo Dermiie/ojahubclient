@@ -20,7 +20,7 @@ const FIELDS: (keyof LoginValues)[] = ['emailOrPhone', 'password'];
 function safeRedirect(target: string | null): string {
   if (target && target.startsWith('/') && !target.startsWith('//'))
     return target;
-  return '/';
+  return '/dashboard';
 }
 
 /*

@@ -21,16 +21,17 @@ export default function DashboardCard() {
         </div>
         <div className="flex flex-col gap-3 mt-8">
           <Button
-            className={'bg-background-main text-text-primary rounded-lg w-fit'}
+            className={'bg-background-main text-text-primary rounded-2xl w-fit'}
           >
             + Create first invoice
           </Button>
           <Button
             variant={'outline'}
-            className={'bg-primary-active rounded-lg w-fit'}
+            className={'bg-primary-active rounded-2xl w-fit'}
           >
             See how it works
           </Button>
+          z
         </div>
       </div>
       <div className="w-[45%] flex items-center justify-center  hidden md:flex">
