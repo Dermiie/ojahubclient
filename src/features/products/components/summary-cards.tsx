@@ -5,15 +5,19 @@ import ringsMobileImage from "../assets/icons/card-rings-mobile.svg";
 import { useLocations } from "@/api/locations/locationsApi";
 import { useProducts } from "@/api/products/productsApi";
 import { useTransfers } from "@/api/transfers/transfersApi";
+import { useProductStock } from "../use-product-stock";
 
 export default function SummaryCards() {
   // the active locations, each with its stock summary
   const { data: locations = [] } = useLocations({ isActive: true });
-  // we only need the total number of products, so asking for one is enough
-  const { data: productsData } = useProducts({ page: 1, limit: 1 });
+  // the products (the most the server allows in one go), we need their count and their prices
+  const { data: productsData } = useProducts({ page: 1, limit: 100 });
   // every transfer, from the transfers API
   const { data: transfers = [] } = useTransfers();
+  // how many of each product are at each location
+  const { stock } = useProductStock();
 
+  const products = productsData?.products ?? [];
   const productCount = productsData?.pagination.totalProducts ?? 0;
   const locationCount = locations.length;
   // all the units at all the locations
@@ -30,6 +34,18 @@ export default function SummaryCards() {
     .filter((location) => location.stock.lowStockCount > 0)
     .map((location) => location.name);
 
+  // the stock value: the units of each product (all locations) times its retail price
+  let pricedUnits = 0;
+  let stockValueNaira = 0;
+  products.forEach((product) => {
+    const units = Object.values(stock[product.id] ?? {}).reduce(
+      (a, b) => a + b,
+      0,
+    );
+    pricedUnits += units;
+    stockValueNaira += units * product.retailPrice;
+  });
+
   // transfers that left their origin and have not arrived yet, and the ones not sent yet
   const inTransit = transfers.filter(
     (transfer) => transfer.status === "in_transit",
@@ -43,8 +59,14 @@ export default function SummaryCards() {
 
   // the words on the cards
   const countLine = `${productCount} ${productCount === 1 ? "product" : "products"} · ${locationCount} ${locationCount === 1 ? "location" : "locations"}`;
-  // the money needs the stocks doc, so it only shows when there is no stock at all
-  const stockValue = totalUnits === 0 ? "₦0" : "—";
+  // no stock at all is ₦0, if every unit has a price the value shows,
+  // if not (still loading, or more products than we can read) it shows a dash
+  const stockValue =
+    totalUnits === 0
+      ? "₦0"
+      : pricedUnits === totalUnits
+        ? `₦${stockValueNaira.toLocaleString()}`
+        : "—";
   const lowTitle = `${lowCount} ${lowCount === 1 ? "item" : "items"}`;
   const lowWhere =
     lowCount === 0
