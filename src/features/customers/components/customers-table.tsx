@@ -3,10 +3,8 @@ import { formatNaira } from "@/lib/invoices";
 import { cn } from "@/lib/utils";
 import type { CustomerRecord, PriceProfile } from "../types/customer";
 
-// TO BE REVISITED:
-// - Tables on both screens screen
 
-// Baltimore: Avatar colours are now determined by the customer's price profile.
+// Avatar colours are determined by the customer's price profile.
 function CustomerAvatar({
   name,
   profile,
@@ -22,7 +20,7 @@ function CustomerAvatar({
     .slice(0, 2)
     .toUpperCase();
 
-  // Baltimore: Map each price profile to its approved avatar colours.
+  // Map each price profile to its approved avatar colours.
   const PROFILE_AVATAR_COLORS: Record<PriceProfile, string> = {
     "Semi-wholesale": "bg-[#E7F3EC] text-[#1C5E3A]",
     "Bulk importer": "bg-[#F8ECDF] text-[#4E331C]",
@@ -41,10 +39,10 @@ function CustomerAvatar({
   );
 }
 
+
 type CustomersTableProps = {
   customers: CustomerRecord[];
   onSelect: (customer: CustomerRecord) => void;
-  // Baltimore: Allow the parent to clear the active search and filters.
   onClearFilters?: () => void;
 };
 
@@ -52,7 +50,7 @@ type CustomersTableProps = {
 const COLUMNS =
   "md:grid md:grid-cols-[minmax(0,2.1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_minmax(0,1.1fr)_minmax(0,1fr)] ";
 
-// Baltimore: Profile text colours for the mobile customer rows.
+// Profile text colours for the mobile customer rows.
 const PROFILE_TEXT: Record<PriceProfile, string> = {
   "Semi-wholesale": "text-[#1C5E3A]",
   "Bulk importer": "text-[#8A5A33]",
@@ -69,31 +67,7 @@ function ClearPill() {
   );
 }
 
-// Baltimore: Show when the customer last bought something or is Paid today.
-function paidLabel(customer: CustomerRecord) {
-  if (!customer.lastBought) return "Paid today";
-
-  const date = new Date(customer.lastBought);
-
-  if (Number.isNaN(date.getTime())) return "Paid today";
-
-  const now = new Date();
-  const diff = Math.floor(
-    (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() -
-      new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()) /
-      (1000 * 60 * 60 * 24),
-  );
-
-  if (diff === 0) return "Paid today";
-  if (diff === 1) return "Paid yesterday";
-  if (diff < 7) return `Paid ${diff} days ago`;
-  if (diff < 30) return `Paid ${Math.floor(diff / 7)} weeks ago`;
-  if (diff < 365) return `Paid ${Math.floor(diff / 30)} months ago`;
-
-  return `Paid ${Math.floor(diff / 365)} years ago`;
-}
-
-// Baltimore: Empty state matching Code A, while keeping Code B's callback optional.
+// Empty state
 function NoResults({ onClear }: { onClear?: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-[28px] border border-background-muted px-6 py-12 text-center md:py-16">
@@ -112,7 +86,7 @@ function NoResults({ onClear }: { onClear?: () => void }) {
           type="button"
           onClick={onClear}
           className="mt-1 h-10 rounded-lg border border-border-default px-5 text-b2-medium text-text-primary transition-colors hover:bg-background-card"
-        >
+        > 
           Clear search and filters
         </button>
       )}
@@ -131,7 +105,7 @@ export default function CustomersTable({
 
   return (
     <>
-      {/* Baltimore: Tablet and desktop table view, following Code A's layout. */}
+      {/* Tablet and desktop table view */}
       <div
         role="table"
         aria-label="Customers"
@@ -215,8 +189,7 @@ export default function CustomersTable({
         })}
       </div>
 
-      {/* Baltimore: Mobile view now uses Code A's compact, bordered row design. */}
-      <div className="flex flex-col rounded-3xl gap-[26.39px] p-[8.8px] border-[0.44px] border-border-subtle sm:hidden">
+      <div className="flex flex-col rounded-3xl gap-[26.39px] p-[8.8px] border-[0.44px] border-border-subtle md:hidden">
         {customers.map((customer) => {
           const owes = customer.balance > 0;
 
@@ -261,13 +234,7 @@ export default function CustomersTable({
                     <span className="text-b3-regular text-[#CC5500]">Owes</span>
                   </>
                 ) : (
-                  <>
-                    <ClearPill />
-
-                    <span className="text-[12.31px] font-semibold tracking-[-2%] text-primary-light">
-                      {paidLabel(customer)}
-                    </span>
-                  </>
+                  <ClearPill />
                 )}
               </div>
             </button>

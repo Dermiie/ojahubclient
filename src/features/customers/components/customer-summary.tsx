@@ -65,18 +65,24 @@ function ProfileBar({
 }) {
   return (
     <div className="flex h-3 w-full overflow-hidden items-center rounded-full bg-transparent gap-2.5 ">
-      <div
-        className="h-full rounded-full bg-[#12432A] shrink-0 "
-        style={{ width: `${retailPct}%` }}
-      />
-      <div
-        className="h-full rounded-full bg-primary-base shrink-0"
-        style={{ width: `${semiPct}%` }}
-      />
-      <div
-        className="h-full rounded-full bg-secondary-active shrink-0"
-        style={{ width: `${bulkPct}%` }}
-      />
+      {retailPct > 0 && (
+        <div
+          className="h-full rounded-full bg-[#12432A]"
+          style={{ width: `${retailPct}%` }}
+        />
+      )}
+      {semiPct > 0 && (
+        <div
+          className="h-full rounded-full bg-primary-base"
+          style={{ width: `${semiPct}%` }}
+        />
+      )}
+      {bulkPct > 0 && (
+        <div
+          className="h-full rounded-full bg-secondary-active"
+          style={{ width: `${bulkPct}%` }}
+        />
+      )}
     </div>
   );
 }
@@ -94,6 +100,11 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
     0,
   );
   const owingCount = customers.filter((c) => c.balance > 0).length;
+  // Count customers created in the last 7 days
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const addedThisWeek = customers.filter(
+    (c) => new Date(c.createdAt).getTime() >= weekAgo,
+  ).length;
   const counts = profileCounts(customers);
   // Avoid divide-by-zero when the list is empty.
   const total = Math.max(customers.length, 1);
@@ -112,10 +123,10 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
   // Finger X at touchstart — used to measure swipe distance.
   const touchStartX = useRef<number | null>(null);
 
-  /** Advance one slide (auto or programmatic). Lands on clone then snaps to 0. */
+  /** Advance one slide. Lands on clone then snaps to 0. */
   const goNext = useCallback(() => {
     setAnimate(true);
-    setIndex((i) => i + 1);
+    setIndex((i) => (i >= REAL_SLIDES ? 1 : i + 1));
   }, []);
 
   /** Go to the previous real slide. From the first slide, jump to the last real slide (no left-side clone). */
@@ -151,7 +162,7 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
   }, [paused, goNext]);
 
   // --- manual swipe (touch) ---
-  // CHANGE: swipe left → next, swipe right → previous; pauses auto-rotate while dragging.
+  // swipe left → next, swipe right → previous; pauses auto-rotate while dragging.
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     touchStartX.current = e.touches[0].clientX;
     setPaused(true);
@@ -186,13 +197,13 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
   const owedCard = (
     <div className="relative h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] overflow-hidden bg-secondary-active text-text-inverse">
       <CardRings />
-          <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-background-card">
-            Owed to you
-          </p>
-          <p className="relative text-h3-bold text-text-inverse">
-            {formatNaira(totalOwed)}
-          </p>
-          <p className="relative text-b2-medium text-background-card">
+      <p className="relative text-[16px] font-normal leading-[1.3] tracking-[-0.02em] text-background-card">
+        Owed to you
+      </p>
+      <p className="relative text-h3-bold text-text-inverse">
+        {formatNaira(totalOwed)}
+      </p>
+      <p className="relative text-b2-medium text-background-card">
         {owingCount} customer{owingCount === 1 ? "" : "s"} on “book me down”
       </p>
     </div>
@@ -201,20 +212,16 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
   const customersCard = (
     <div className="h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-border-default bg-background-main">
       <p className="text-b1-medium text-text-primary">Customers</p>
-      <p className="text-h3-bold text-[#101A14]">
-        {customers.length}
-      </p>
+      <p className="text-h3-bold text-[#101A14]">{customers.length}</p>
       <p className="text-b2-medium text-text-primary">
-        {customers.length > 0 ? "4 added this week" : "None yet"}
+        {customers.length > 0 ? `${addedThisWeek} added this week` : "None yet"}
       </p>
     </div>
   );
 
   const profileCard = (
     <div className="h-[133.81px] justify-center flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-background-muted bg-background-muted ">
-      <p className="text-b1-medium text-text-primary">
-        By price profile
-      </p>
+      <p className="text-b1-medium text-text-primary">By price profile</p>
       <ProfileBar retailPct={retailPct} semiPct={semiPct} bulkPct={bulkPct} />
       <p className="text-b2-regular text-text-primary">
         Retail {counts.Retail} · Semi {counts["Semi-wholesale"]} · Bulk{" "}
@@ -242,15 +249,13 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
         </div>
 
         {/* Customers */}
-    <div className="h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-border-default bg-background-main hover:shadow-md">
-      <p className="text-b1-medium text-text-primary">Customers</p>
-      <p className="text-h3-bold text-[#101A14]">
-        {customers.length}
-      </p>
-      <p className="text-b2-medium text-text-primary">
-        {customers.length > 0 ? "4 added this week" : "None yet"}
-      </p>
-    </div>
+        <div className="h-[133.81px] flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-border-default bg-background-main hover:shadow-md">
+          <p className="text-b1-medium text-text-primary">Customers</p>
+          <p className="text-h3-bold text-[#101A14]">{customers.length}</p>
+          <p className="text-b2-medium text-text-primary">
+        {customers.length > 0 ? `${addedThisWeek} added this week` : "None yet"}
+          </p>
+        </div>
 
         {/* By price profile */}
         <div className="h-[133.81px] justify-center flex flex-col gap-[6.2px] rounded-[24.81px] px-[20.67px] pb-[22.74px] pt-[20.67px] border border-background-muted bg-background-muted hover:shadow-md">
@@ -270,8 +275,9 @@ export default function CustomersSummary({ customers }: CustomersSummaryProps) {
       {/* ========== Mobile / tablet: carousel ========== */}
       <div
         className="lg:hidden"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
+        // Only pause on hover for a real mouse
+        onPointerEnter={(e) => e.pointerType === "mouse" && setPaused(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setPaused(false)}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         onTouchCancel={handleTouchCancel}
