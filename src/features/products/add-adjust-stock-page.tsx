@@ -1,6 +1,6 @@
 // The Add or adjust stock page: pick a tab, then change the stock of one product
 import { useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { parseApiError } from "@/api/api";
 import { useProducts } from "@/api/products/productsApi";
 import { toStockLocation, useLocations } from "@/api/locations/locationsApi";
@@ -30,6 +30,35 @@ const TYPE_FOR_MODE: Record<StockMode, StockAdjustType> = {
 // the server does not accept a longer note than this
 const MAX_NOTE_LENGTH = 300;
 
+// what shows while the page is loading: grey boxes in the shape of the page
+function StockLoading() {
+  return (
+    <div className="flex flex-col gap-5 px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
+      {/* back button and title */}
+      <div className="flex items-center gap-[14px]">
+        <div className="size-[44px] animate-pulse rounded-full bg-border-subtle" />
+        <div className="h-[22px] w-[200px] animate-pulse rounded-full bg-border-subtle" />
+      </div>
+
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-3">
+        {/* the left column: tabs, the two boxes, the counter and the note */}
+        <div className="flex flex-col gap-5 lg:min-w-0 lg:flex-1">
+          <div className="h-[76px] animate-pulse rounded-full bg-border-subtle" />
+          <div className="flex flex-col gap-5 lg:flex-row lg:gap-[34.51px]">
+            <div className="h-[75px] animate-pulse rounded-[21px] bg-border-subtle lg:flex-1" />
+            <div className="h-[75px] animate-pulse rounded-[21px] bg-border-subtle lg:flex-1" />
+          </div>
+          <div className="h-[117px] animate-pulse rounded-[22.72px] bg-border-subtle" />
+          <div className="h-[90px] animate-pulse rounded-[22.72px] bg-border-subtle" />
+        </div>
+
+        {/* the dark card on desktop */}
+        <div className="hidden animate-pulse rounded-[24px] bg-border-subtle lg:mt-[54px] lg:block lg:h-[240px] lg:w-[364px]" />
+      </div>
+    </div>
+  );
+}
+
 export default function AddAdjustStockPage() {
   const navigate = useNavigate();
   // which tab is picked: new stock, fix count or damaged
@@ -45,11 +74,23 @@ export default function AddAdjustStockPage() {
   const [saveError, setSaveError] = useState("");
 
   // the products to pick from (the most the server gives in one go), with their stock put in
-  const { data: productsData, isLoading: productsLoading } = useProducts({
+  const {
+    data: productsData,
+    isLoading: productsLoading,
+    isError: productsFailed,
+    error: productsError,
+    refetch: refetchProducts,
+  } = useProducts({
     page: 1,
     limit: 100,
   });
-  const { stock, lowLevel } = useProductStock();
+  const {
+    stock,
+    lowLevel,
+    isLoading: stockLoading,
+    isError: stockFailed,
+    refetch: refetchStock,
+  } = useProductStock();
   const products: Product[] = (productsData?.products ?? []).map((item) => ({
     ...item,
     stock: stock[item.id] ?? {},
@@ -58,9 +99,13 @@ export default function AddAdjustStockPage() {
   }));
 
   // the active locations, and the default one (from onboarding)
-  const { data: apiLocations = [], isLoading: locationsLoading } = useLocations(
-    { isActive: true },
-  );
+  const {
+    data: apiLocations = [],
+    isLoading: locationsLoading,
+    isError: locationsFailed,
+    error: locationsError,
+    refetch: refetchLocations,
+  } = useLocations({ isActive: true });
   const locations = apiLocations.map(toStockLocation);
   const defaultLocationId =
     apiLocations.find((item) => item.isDefault)?._id ??
@@ -110,7 +155,65 @@ export default function AddAdjustStockPage() {
     setSaveError("");
   };
 
-  // the page needs a product and a location to work
+  // still waiting for the server: grey boxes in the shape of the page
+  if (productsLoading || locationsLoading || stockLoading) {
+    return <StockLoading />;
+  }
+
+  // the server gave an error and we have nothing to show: the message and a try again button
+  // (if we already have the numbers from before, we keep showing them)
+  const failed =
+    (productsFailed && !productsData) ||
+    (locationsFailed && apiLocations.length === 0) ||
+    stockFailed;
+  if (failed) {
+    // the server's own words if we have them
+    const message = productsFailed
+      ? parseApiError(productsError).message
+      : locationsFailed
+        ? parseApiError(locationsError).message
+        : "The stock numbers did not load. Check your connection and try again.";
+    // ask again only for what failed
+    const tryAgain = () => {
+      if (productsFailed) refetchProducts();
+      if (locationsFailed) refetchLocations();
+      if (stockFailed) refetchStock();
+    };
+    return (
+      <div className="flex flex-col gap-5 px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
+        <AddProductHeader
+          label="Stock"
+          title="Add or adjust stock"
+          backTo="back"
+        />
+        <div className="flex flex-col items-center gap-3 rounded-[24px] border border-border-default px-6 py-12 text-center">
+          <p className="text-[16px] font-medium leading-[1.3] text-text-primary">
+            We couldn&apos;t load this page
+          </p>
+          <p className="text-[14px] leading-[1.3] text-text-secondary">
+            {message}
+          </p>
+          <div className="mt-1 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={tryAgain}
+              className="h-[44px] cursor-pointer rounded-[60px] bg-primary-base px-6 text-[14px] font-semibold text-white"
+            >
+              Try again
+            </button>
+            <Link
+              to="/products"
+              className="flex h-[44px] items-center rounded-[60px] border border-border-default px-6 text-[14px] font-semibold text-text-primary"
+            >
+              Back to products
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // everything loaded, but there is nothing to pick from
   if (!product || !location) {
     return (
       <div className="flex flex-col gap-5 px-1 pb-10 sm:px-0 lg:gap-[21px] lg:pb-0">
@@ -120,9 +223,7 @@ export default function AddAdjustStockPage() {
           backTo="back"
         />
         <p className="text-[14px] leading-[1.3] text-text-secondary">
-          {productsLoading || locationsLoading
-            ? "Loading..."
-            : "You need at least one product and one location to change stock."}
+          You need at least one product and one location to change stock.
         </p>
       </div>
     );
