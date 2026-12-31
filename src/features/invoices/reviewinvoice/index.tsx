@@ -1,189 +1,218 @@
-import { useState } from "react";
-import { Box, ShieldCheck, ArrowLeft, CalendarDays } from "lucide-react";
-import { useLocation, useNavigate } from "react-router";
-
-import { Button } from "@/components/ui/button";
-
 import {
-  fetchInvoices,
-  fetchCustomers,
-  saveInvoice,
-  saveCustomer,
-  type Invoice,
-} from "@/lib/invoices";
+  AlertTriangle,
+  ArrowLeft,
+  Box,
+  CalendarDays,
+  ShieldCheck,
+} from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router';
 
-interface InvoiceLine {
-  name: string;
-  qty: number;
-  price: number;
-}
+import { parseApiError } from '@/api/api';
+import {
+  useBookDown,
+  useCreateInvoice,
+  useInvoiceReview,
+  useSaveDraft,
+  useSendDraft,
+  useUpdateDraft,
+  type SharedInvoice,
+} from '@/api/invoices/invoicesApi';
+import { Button } from '@/components/ui/button';
+import { formatNaira, koboToNaira } from '@/lib/money';
+import { toast, toastApiError } from '@/lib/toast';
+import type { ReviewState } from '../invoiceformstate';
 
-interface InvoiceDraft {
-  customerName: string;
-  customerPhone: string;
-  lines: InvoiceLine[];
-  total: number;
-}
+const initialsOf = (name: string) =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
-const DRAFT_KEY = "ojahub-invoice-draft";
+// The card shown when there is nothing to review, or the review failed
+function ReviewMessage({
+  title,
+  text,
+  onBack,
+  onRetry,
+}: {
+  title: string;
+  text: string;
+  onBack: () => void;
+  onRetry?: () => void;
+}) {
+  return (
+    <main className="min-h-[350px] bg-background-main p-5 sm:p-8">
+      <div className="mx-auto max-w-xl rounded-2xl border border-border-default bg-background-main p-6 sm:p-8">
+        <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
+          {title}
+        </h1>
 
-const naira = (amount: number) =>
-  `₦${amount.toLocaleString("en-NG", {
-    maximumFractionDigits: 0,
-  })}`;
+        <p className="mt-3 text-sm leading-7 text-text-secondary sm:text-base">
+          {text}
+        </p>
 
-function readDraft(): InvoiceDraft | null {
-  try {
-    const draftText = localStorage.getItem(DRAFT_KEY);
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button
+            className="rounded-full bg-primary-base px-6 py-3 text-sm font-semibold text-text-inverse hover:bg-primary-hover"
+            onClick={onBack}
+          >
+            <ArrowLeft className="mr-2 size-4" />
+            Back to invoice
+          </Button>
 
-    if (!draftText) return null;
-
-    return JSON.parse(draftText) as InvoiceDraft;
-  } catch {
-    return null;
-  }
+          {onRetry && (
+            <Button
+              variant="outline"
+              className="rounded-full border-primary-base px-6 py-3 text-sm font-semibold text-primary-base hover:bg-primary-subtle"
+              onClick={onRetry}
+            >
+              Try again
+            </Button>
+          )}
+        </div>
+      </div>
+    </main>
+  );
 }
 
 export default function ReviewPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [draft] = useState<InvoiceDraft | null>(readDraft);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const state = location.state as ReviewState | null;
+  const input = state?.input;
+  const draftId = state?.draftId;
 
-  const isDev = location.pathname.startsWith("/__dev");
+  // const isDev = location.pathname.startsWith('/__dev');
+  const backPath = '/invoices/new';
 
-  const backPath = isDev ? "/__dev/new-invoice" : "/invoices/new";
+  // the server works out prices, totals and stock; nothing is saved yet
+  const review = useInvoiceReview(input);
 
-  const validDraft =
-    draft !== null &&
-    typeof draft.customerName === "string" &&
-    draft.customerName.trim().length > 0 &&
-    Array.isArray(draft.lines) &&
-    draft.lines.length > 0 &&
-    draft.lines.every(
-      (line) =>
-        typeof line.name === "string" &&
-        line.name.trim().length > 0 &&
-        Number.isFinite(line.qty) &&
-        Number.isInteger(line.qty) &&
-        line.qty > 0 &&
-        Number.isFinite(line.price) &&
-        line.price > 0,
-    );
+  const createInvoice = useCreateInvoice();
+  const saveDraft = useSaveDraft();
+  const updateDraft = useUpdateDraft();
+  const sendDraft = useSendDraft();
+  const bookDown = useBookDown();
 
-  const createInvoice = async () => {
-    if (!draft || !validDraft || sending) return;
+  const sending =
+    createInvoice.isPending ||
+    saveDraft.isPending ||
+    updateDraft.isPending ||
+    sendDraft.isPending ||
+    bookDown.isPending;
 
-    setSending(true);
-    setError("");
+  // Edit: back to New invoice with everything the trader chose
+  const goBack = () =>
+    navigate(backPath, { state: state ? { back: state } : undefined });
 
-    try {
-      const customers = await fetchCustomers();
-
-      const existingCustomer = customers.find(
-        (customer) =>
-          customer.name.trim().toLowerCase() ===
-          draft.customerName.trim().toLowerCase(),
-      );
-
-      const customerId = existingCustomer?.id ?? `C-${Date.now()}`;
-
-      if (!existingCustomer) {
-        await saveCustomer({
-          id: customerId,
-          name: draft.customerName.trim(),
-        });
-      }
-
-      const invoices = await fetchInvoices();
-
-      const highestNumber = invoices.reduce((highest, invoice) => {
-        const match = invoice.no.match(/^INV-(\d+)$/i);
-
-        return match ? Math.max(highest, Number(match[1])) : highest;
-      }, 0);
-
-      const invoiceNo = `INV-${String(highestNumber + 1).padStart(4, "0")}`;
-
-      const now = new Date();
-
-      const newInvoice: Invoice = {
-        no: invoiceNo,
-        customerId,
-        status: "Waiting",
-        paid: 0,
-        day: "Today",
-        time: now.toLocaleTimeString("en-NG", {
-          hour: "numeric",
-          minute: "2-digit",
-        }),
-        lines: draft.lines.map((line) => ({
-          name: line.name.trim(),
-          qty: line.qty,
-          price: line.price,
-        })),
-      };
-
-      await saveInvoice(newInvoice);
-
-      localStorage.removeItem(DRAFT_KEY);
-
-      navigate(
-        isDev
-          ? `/__dev/invoice-ready/${invoiceNo}`
-          : `/invoices/${invoiceNo}/ready`,
-      );
-    } catch (err) {
-      console.error("Invoice creation failed:", err);
-      setError("Unable to create invoice. Please try again.");
-      setSending(false);
-    }
-  };
-
-  if (!validDraft || !draft) {
+  if (!input) {
     return (
-      <main className="min-h-[350px] bg-background-main p-5 sm:p-8">
-        <div className="mx-auto max-w-xl rounded-2xl border border-border-default bg-background-main p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">
-            Nothing to review
-          </h1>
+      <ReviewMessage
+        title="Nothing to review"
+        text="Add a customer and at least one product first."
+        onBack={() => navigate(backPath)}
+      />
+    );
+  }
 
-          <p className="mt-3 text-sm leading-7 text-text-secondary sm:text-base">
-            Add a customer and at least one valid product first.
+  if (review.isPending) {
+    return (
+      <main className="flex min-h-[350px] items-center justify-center bg-background-main">
+        <div className="text-center">
+          <div className="mx-auto size-8 animate-spin rounded-full border-2 border-border-default border-t-primary-base" />
+          <p className="mt-3 text-sm text-text-tertiary">
+            Working out prices and stock...
           </p>
-
-          <Button
-            className="mt-6 rounded-full bg-primary-base px-6 py-3 text-sm font-semibold text-text-inverse hover:bg-primary-hover"
-            onClick={() => navigate(backPath)}
-          >
-            <ArrowLeft className="mr-2 size-4" />
-            Back to invoice
-          </Button>
         </div>
       </main>
     );
   }
 
-  const total = draft.lines.reduce(
-    (sum, line) => sum + line.qty * line.price,
-    0,
-  );
+  if (review.isError) {
+    // e.g. "No suitable price has been configured for Swiss Voile…"
+    return (
+      <ReviewMessage
+        title="We couldn't review this invoice"
+        text={parseApiError(review.error).message}
+        onBack={goBack}
+        onRetry={() => void review.refetch()}
+      />
+    );
+  }
 
-  const today = new Date().toLocaleDateString("en-NG", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
+  const data = review.data;
+  const customerName = data.customer.name;
+  const firstName = customerName.split(' ')[0];
+  // sending and booking down take stock; saving a draft doesn't
+  const canTakeStock = !data.hasInsufficientStock;
+  const shortItems = data.items.filter((item) => !item.hasSufficientStock);
+
+  const today = new Date().toLocaleDateString('en-NG', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
   });
 
-  const initials = draft.customerName
-    .split(" ")
-    .filter(Boolean)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  // saves the draft (new or edited) and gives back its id
+  const keepDraft = async () => {
+    const draft = draftId
+      ? await updateDraft.mutateAsync({ invoiceId: draftId, input })
+      : await saveDraft.mutateAsync(input);
+    return draft._id;
+  };
+
+  const showReady = (shared: SharedInvoice) =>
+    navigate(`/invoices/${shared.invoice._id}/ready`, {
+      state: { shared },
+      replace: true,
+    });
+
+  // Create and send: a new invoice in one call; an edited draft is saved, then send
+  const send = async () => {
+    try {
+      if (draftId) {
+        await keepDraft();
+        showReady(await sendDraft.mutateAsync(draftId));
+      } else {
+        showReady(await createInvoice.mutateAsync(input));
+      }
+    } catch (error) {
+      toastApiError(error);
+      void review.refetch(); // stock may have changed: show it again
+    }
+  };
+
+  // Save draft: no stock, no link
+  const saveAsDraft = async () => {
+    try {
+      const id = await keepDraft();
+      toast.success('Draft saved');
+      navigate(`/invoices/${id}`, { replace: true });
+    } catch (error) {
+      toastApiError(error);
+    }
+  };
+
+  // Book me down: only drafts can be booked down, so save first
+  const bookMeDown = async () => {
+    let id: string | undefined;
+    try {
+      id = await keepDraft();
+      const invoice = await bookDown.mutateAsync(id);
+      toast.success(
+        `Booked down. ${invoice.customerName} owes ${formatNaira(koboToNaira(invoice.outstandingKobo))}.`,
+      );
+      navigate(`/invoices/${invoice._id}`, { replace: true });
+    } catch (error) {
+      toastApiError(error);
+      // the draft was saved even if booking down failed: open it
+      if (id) navigate(`/invoices/${id}`, { replace: true });
+    }
+  };
 
   return (
     <main className="w-full min-w-0 bg-background-main px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
@@ -191,7 +220,7 @@ export default function ReviewPage() {
       <header className="mb-7">
         <button
           type="button"
-          onClick={() => navigate(backPath)}
+          onClick={goBack}
           className="mb-4 inline-flex size-9 items-center justify-center rounded-full border border-border-default bg-background-main text-primary-base transition hover:bg-primary-subtle"
           aria-label="Go back"
         >
@@ -205,8 +234,7 @@ export default function ReviewPage() {
         </h1>
 
         <p className="mt-2 text-sm leading-6 text-text-secondary sm:text-base">
-          This is exactly what {draft.customerName.split(" ")[0]} will see when
-          she opens the link.
+          This is what {firstName} will see when they open the link.
         </p>
       </header>
 
@@ -218,13 +246,15 @@ export default function ReviewPage() {
           <div className="flex items-center justify-between gap-3 border-b border-border-subtle px-4 py-4 sm:px-5">
             <div className="flex min-w-0 items-center gap-3">
               <div className="grid size-10 flex-none place-items-center rounded-full bg-secondary-base text-sm font-bold text-text-inverse">
-                OH
+                {initialsOf(data.business.name) || 'OH'}
               </div>
 
               <div className="min-w-0">
-                <p className="text-base font-bold text-text-primary">OjaHub</p>
+                <p className="truncate text-base font-bold text-text-primary">
+                  {data.business.name}
+                </p>
                 <p className="mt-1 text-xs text-text-secondary">
-                  Invoice preview
+                  {data.location.name}
                 </p>
               </div>
             </div>
@@ -234,7 +264,7 @@ export default function ReviewPage() {
                 INVOICE
               </p>
               <p className="mt-1 text-sm font-semibold text-text-primary">
-                New invoice
+                {draftId ? 'Draft' : 'New invoice'}
               </p>
               <p className="mt-1 text-xs text-text-secondary">{today}</p>
             </div>
@@ -249,19 +279,17 @@ export default function ReviewPage() {
 
               <div className="mt-3 flex items-center gap-3">
                 <div className="grid size-10 flex-none place-items-center rounded-xl bg-primary-subtle text-sm font-semibold text-primary-base">
-                  {initials}
+                  {initialsOf(customerName)}
                 </div>
 
                 <div className="min-w-0">
                   <p className="break-words text-sm font-semibold text-text-primary sm:text-base">
-                    {draft.customerName}
+                    {customerName}
                   </p>
 
-                  {draft.customerPhone && (
-                    <p className="mt-1 text-sm text-text-secondary">
-                      {draft.customerPhone}
-                    </p>
-                  )}
+                  <p className="mt-1 text-sm text-text-secondary">
+                    {data.customer.phone}
+                  </p>
                 </div>
               </div>
             </div>
@@ -290,26 +318,32 @@ export default function ReviewPage() {
 
               {/* Product rows */}
               <div className="divide-y divide-border-subtle">
-                {draft.lines.map((line, index) => (
+                {data.items.map((item) => (
                   <div
-                    key={`${line.name}-${index}`}
+                    key={item.productId}
                     className="grid grid-cols-[minmax(0,1fr)_48px_100px] items-center gap-2 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_55px_115px] sm:px-4"
                   >
                     <div className="min-w-0">
                       <p className="break-words text-sm font-medium text-text-primary">
-                        {line.name}
+                        {item.productName}
                       </p>
                       <p className="mt-1 text-xs text-text-secondary">
-                        {naira(line.price)} per unit
+                        {formatNaira(koboToNaira(item.unitPriceKobo))} per unit
                       </p>
+                      {!item.hasSufficientStock && (
+                        <p className="mt-1 text-xs font-medium text-error-base">
+                          Only {item.availableQuantity} left at{' '}
+                          {data.location.name}
+                        </p>
+                      )}
                     </div>
 
                     <span className="text-center text-sm font-medium text-text-primary">
-                      {line.qty}
+                      {item.quantity}
                     </span>
 
                     <span className="text-right text-sm font-semibold text-text-primary">
-                      {naira(line.qty * line.price)}
+                      {formatNaira(koboToNaira(item.lineTotalKobo))}
                     </span>
                   </div>
                 ))}
@@ -323,15 +357,19 @@ export default function ReviewPage() {
               </span>
 
               <span className="text-xl font-bold text-primary-active sm:text-2xl">
-                {naira(total)}
+                {formatNaira(koboToNaira(data.amountKobo))}
               </span>
             </div>
+
+            <p className="mt-2 text-xs text-text-tertiary">
+              {data.priceProfile.name} prices
+            </p>
           </div>
         </section>
 
         {/* RIGHT: Alerts and actions */}
         <aside className="min-w-0 space-y-4">
-          {/* Account verification notice */}
+          {/* How the customer pays */}
           <section className="flex gap-3 rounded-2xl border border-success-base/20 bg-success-light p-4 sm:p-5">
             <div className="grid size-10 flex-none place-items-center rounded-full bg-background-main">
               <ShieldCheck size={20} className="text-success-base" />
@@ -339,32 +377,61 @@ export default function ReviewPage() {
 
             <div className="min-w-0">
               <h2 className="text-sm font-semibold text-success-base sm:text-base">
-                No alerts to check
+                Paid through a secure link
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-text-primary">
-                {draft.customerName} gets her own one-time account number. When
-                she transfers, OjaHub confirms it and marks this invoice paid.
+                {customerName} gets a payment link on WhatsApp. When they pay,
+                OjaHub confirms it and marks this invoice paid.
               </p>
             </div>
           </section>
 
-          {/* Stock update notice */}
-          <section className="flex gap-3 rounded-2xl border border-primary-light bg-background-main p-4 sm:p-5">
-            <div className="grid size-10 flex-none place-items-center rounded-full bg-primary-subtle">
-              <Box size={20} className="text-primary-base" />
-            </div>
+          {/* Stock notice: when it is taken, or what is short */}
+          {canTakeStock ? (
+            <section className="flex gap-3 rounded-2xl border border-primary-light bg-background-main p-4 sm:p-5">
+              <div className="grid size-10 flex-none place-items-center rounded-full bg-primary-subtle">
+                <Box size={20} className="text-primary-base" />
+              </div>
 
-            <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-text-primary sm:text-base">
-                Stock updates on payment
-              </h2>
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-text-primary sm:text-base">
+                  Stock is taken when you send
+                </h2>
 
-              <p className="mt-2 text-sm leading-6 text-text-secondary">
-                Stock updates will happen when the invoice is paid.
-              </p>
-            </div>
-          </section>
+                <p className="mt-2 text-sm leading-6 text-text-secondary">
+                  Sending or booking down takes these items from{' '}
+                  {data.location.name}. Saving a draft takes nothing.
+                </p>
+              </div>
+            </section>
+          ) : (
+            <section
+              role="alert"
+              className="flex gap-3 rounded-2xl border border-error-base/20 bg-error-subtle p-4 sm:p-5"
+            >
+              <div className="grid size-10 flex-none place-items-center rounded-full bg-background-main">
+                <AlertTriangle size={20} className="text-error-base" />
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="text-sm font-semibold text-error-base sm:text-base">
+                  Not enough stock at {data.location.name}
+                </h2>
+
+                <p className="mt-2 text-sm leading-6 text-text-primary">
+                  {shortItems
+                    .map(
+                      (item) =>
+                        `${item.productName}: ${item.availableQuantity} left`,
+                    )
+                    .join(' · ')}
+                  . Edit the quantities or the location, or save it as a draft
+                  for now.
+                </p>
+              </div>
+            </section>
+          )}
 
           {/* Actions */}
           <div className="flex flex-col gap-3 pt-2 sm:flex-row">
@@ -372,7 +439,7 @@ export default function ReviewPage() {
               type="button"
               variant="outline"
               disabled={sending}
-              onClick={() => navigate(backPath)}
+              onClick={goBack}
               className="h-11 flex-1 rounded-full border border-primary-base bg-background-main text-sm font-semibold text-primary-base hover:bg-primary-subtle"
             >
               Edit
@@ -380,23 +447,40 @@ export default function ReviewPage() {
 
             <Button
               type="button"
-              disabled={sending}
-              onClick={createInvoice}
+              disabled={sending || !canTakeStock}
+              onClick={send}
               className="h-11 flex-[1.8] rounded-full bg-primary-base text-sm font-semibold text-text-inverse hover:bg-primary-hover"
             >
-              {sending ? "Creating invoice..." : "Create and send"}
+              {sending ? 'Please wait...' : 'Create and send'}
             </Button>
           </div>
 
-          {/* Error */}
-          {error && (
-            <div
-              role="alert"
-              className="rounded-xl border border-primary-light bg-primary-subtle p-4 text-sm leading-6 text-text-primary"
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sending}
+              onClick={saveAsDraft}
+              className="h-11 flex-1 rounded-full border border-border-default bg-background-main text-sm font-semibold text-text-primary hover:bg-background-card"
             >
-              {error}
-            </div>
-          )}
+              Save draft
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={sending || !canTakeStock}
+              onClick={bookMeDown}
+              className="h-11 flex-1 rounded-full border border-secondary-base bg-background-main text-sm font-semibold text-secondary-base hover:bg-secondary-base/10"
+            >
+              Book me down
+            </Button>
+          </div>
+
+          <p className="text-xs leading-5 text-text-tertiary">
+            Book me down: {firstName} takes the goods now and pays later. No
+            payment link is sent; you can remind them from the invoice.
+          </p>
         </aside>
       </div>
     </main>

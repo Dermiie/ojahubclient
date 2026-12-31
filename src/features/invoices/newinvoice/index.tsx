@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -6,475 +6,38 @@ import {
   Minus,
   Plus,
   Receipt,
-  Search,
   ShoppingBag,
   Trash2,
   Warehouse,
-  X,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router';
 
+import boxIcon from '@/features/products/assets/icons/box.svg';
+import AddItemModal from '../addItemModal';
 import ChooseCustomerDialog from '../choosecustomer';
+import {
+  estimateUnitPriceKobo,
+  toInvoiceInput,
+  type InvoiceCustomer,
+  type InvoiceLine,
+  type ReviewState,
+} from '../invoiceformstate';
+import {
+  useSaveDraft,
+  useUpdateDraft,
+  type ApiInvoice,
+} from '@/api/invoices/invoicesApi';
+import { useLocations } from '@/api/locations/locationsApi';
+import { usePriceProfiles } from '@/api/products/priceProfilesApi';
+import { useProducts } from '@/api/products/productsApi';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import type { Product } from '@/features/products/types';
+import { formatNaira, koboToNaira } from '@/lib/money';
+import { toast, toastApiError } from '@/lib/toast';
 
-interface InvoiceLine {
-  name: string;
-  qty: number;
-  price: number;
-}
-
-interface InvoiceDraft {
-  customerName: string;
-  customerPhone: string;
-  lines: InvoiceLine[];
-  total: number;
-}
-
-interface SampleProduct {
-  id: string;
-  name: string;
-  stock: number;
-  warehouse: string;
-  price: number;
-  bulk: boolean;
-  emoji: string;
-  color: string;
-}
-
-const DRAFT_KEY = 'ojahub-invoice-draft';
-
-const formatNaira = (amount: number) =>
-  `₦${amount.toLocaleString('en-NG', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-
-const initialProducts: SampleProduct[] = [
-  {
-    id: 'P001',
-    name: 'Super Wax Ankara',
-    stock: 85,
-    warehouse: 'Maza Maza Warehouse',
-    price: 6000,
-    bulk: true,
-    emoji: '🧵',
-    color: '#F2E5D8',
-  },
-  {
-    id: 'P002',
-    name: 'Hollandais Wax Print',
-    stock: 40,
-    warehouse: 'Maza Maza Warehouse',
-    price: 10000,
-    bulk: true,
-    emoji: '🪡',
-    color: '#F5E5E7',
-  },
-  {
-    id: 'P003',
-    name: 'Swiss Voile Lace',
-    stock: 64,
-    warehouse: 'Maza Maza Warehouse',
-    price: 6500,
-    bulk: false,
-    emoji: '🧶',
-    color: '#E5EDF3',
-  },
-  {
-    id: 'P004',
-    name: 'George Wrapper',
-    stock: 0,
-    warehouse: 'Maza Maza Warehouse',
-    price: 25000,
-    bulk: false,
-    emoji: '👘',
-    color: '#EAE9DB',
-  },
-  {
-    id: 'P005',
-    name: 'Aso-oke Bundle',
-    stock: 12,
-    warehouse: 'Maza Maza Warehouse',
-    price: 38000,
-    bulk: false,
-    emoji: '🧣',
-    color: '#E8E5F2',
-  },
-];
-
-/* --------------------------------------------------
-   ADD ITEM MODAL
--------------------------------------------------- */
-
-interface AddItemModalProps {
-  lines: InvoiceLine[];
-  onAdd: (line: InvoiceLine) => void;
-  onClose: () => void;
-}
-
-function AddItemModal({ lines, onAdd, onClose }: AddItemModalProps) {
-  const [products, setProducts] = useState(initialProducts);
-  const [search, setSearch] = useState('');
-  const [showCreateForm, setShowCreateForm] = useState(false);
-
-  const [newName, setNewName] = useState('');
-  const [newPrice, setNewPrice] = useState('');
-  const [newStock, setNewStock] = useState('1');
-  const [error, setError] = useState('');
-
-  const filteredProducts = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    if (!term) return products;
-
-    return products.filter(
-      (product) =>
-        product.name.toLowerCase().includes(term) ||
-        product.warehouse.toLowerCase().includes(term),
-    );
-  }, [products, search]);
-
-  const isAdded = (name: string) =>
-    lines.some(
-      (line) => line.name.trim().toLowerCase() === name.trim().toLowerCase(),
-    );
-
-  const handleAdd = (product: SampleProduct) => {
-    if (product.stock <= 0 || isAdded(product.name)) return;
-
-    onAdd({
-      name: product.name,
-      qty: 1,
-      price: product.price,
-    });
-  };
-
-  const createProduct = () => {
-    const name = newName.trim();
-    const price = Number(newPrice);
-    const stock = Number(newStock);
-
-    if (!name) {
-      setError('Enter a product name.');
-      return;
-    }
-
-    if (!newPrice || !Number.isFinite(price) || price <= 0) {
-      setError('Enter a valid selling price.');
-      return;
-    }
-
-    if (!Number.isInteger(stock) || stock < 0) {
-      setError('Enter a valid stock quantity.');
-      return;
-    }
-
-    if (
-      products.some(
-        (product) => product.name.trim().toLowerCase() === name.toLowerCase(),
-      )
-    ) {
-      setError('A product with this name already exists.');
-      return;
-    }
-
-    const product: SampleProduct = {
-      id: `P-${Date.now()}`,
-      name,
-      stock,
-      warehouse: 'Maza Maza Warehouse',
-      price,
-      bulk: false,
-      emoji: '📦',
-      color: '#E8F1E9',
-    };
-
-    setProducts((current) => [...current, product]);
-
-    if (stock > 0) {
-      onAdd({
-        name: product.name,
-        qty: 1,
-        price: product.price,
-      });
-    }
-
-    setNewName('');
-    setNewPrice('');
-    setNewStock('1');
-    setError('');
-    setShowCreateForm(false);
-  };
-
-  useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-
-    window.addEventListener('keydown', handleEscape);
-
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [onClose]);
-
-  return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-text-primary/55 p-0 backdrop-blur-[2px] sm:items-center sm:p-5"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-item-title"
-        className="flex max-h-[92dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[24px] border border-border-subtle bg-background-main shadow-2xl sm:max-h-[85vh] sm:rounded-[22px]"
-      >
-        <div className="flex shrink-0 items-center justify-between px-5 pb-4 pt-5 sm:px-6">
-          <div>
-            <h2
-              id="add-item-title"
-              className="text-xl font-bold text-text-primary sm:text-2xl"
-            >
-              {showCreateForm ? 'Create new product' : 'Add item'}
-            </h2>
-
-            <p className="mt-1.5 text-sm text-text-secondary">
-              Prices shown from Bulk importer
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close add item dialog"
-            className="flex size-10 items-center justify-center rounded-full border border-primary-light bg-background-main text-primary-base transition hover:bg-primary-subtle"
-          >
-            <X size={19} />
-          </button>
-        </div>
-
-        {showCreateForm ? (
-          <div className="flex-1 overflow-y-auto px-5 pb-6 sm:px-6">
-            <div className="space-y-5 pt-3">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-text-primary">
-                  Product name
-                </label>
-
-                <input
-                  value={newName}
-                  onChange={(event) => {
-                    setNewName(event.target.value);
-                    setError('');
-                  }}
-                  placeholder="Enter product name"
-                  className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition placeholder:text-text-tertiary focus:border-primary-base"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-text-primary">
-                  Selling price (₦)
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  value={newPrice}
-                  onChange={(event) => {
-                    setNewPrice(event.target.value);
-                    setError('');
-                  }}
-                  placeholder="Enter selling price"
-                  className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition placeholder:text-text-tertiary focus:border-primary-base"
-                />
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-text-primary">
-                  Available stock
-                </label>
-
-                <input
-                  type="number"
-                  min="0"
-                  value={newStock}
-                  onChange={(event) => {
-                    setNewStock(event.target.value);
-                    setError('');
-                  }}
-                  className="h-12 w-full rounded-xl border border-border-default bg-background-main px-4 text-base text-text-primary outline-none transition focus:border-primary-base"
-                />
-              </div>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="text-sm font-medium text-primary-active"
-                >
-                  {error}
-                </p>
-              )}
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowCreateForm(false);
-                    setError('');
-                  }}
-                  className="h-12 flex-1 rounded-full border border-primary-base bg-background-main text-sm font-semibold text-primary-base transition hover:bg-primary-subtle"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  onClick={createProduct}
-                  className="h-12 flex-1 rounded-full bg-primary-base text-sm font-semibold text-text-inverse transition hover:bg-primary-hover"
-                >
-                  Create product
-                </button>
-              </div>
-
-              <p className="text-center text-xs leading-5 text-text-secondary">
-                Temporary product data. Backend integration will be added later.
-              </p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="shrink-0 px-5 pb-4 sm:px-6">
-              <div className="flex h-12 items-center gap-3 rounded-full border border-border-default bg-background-main px-4">
-                <Search size={18} className="shrink-0 text-primary-base" />
-
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search product or warehouse"
-                  aria-label="Search products"
-                  className="h-full min-w-0 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
-                />
-
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => setSearch('')}
-                    aria-label="Clear search"
-                    className="text-primary-base"
-                  >
-                    <X size={17} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 sm:px-6">
-              {filteredProducts.length === 0 ? (
-                <div className="py-12 text-center">
-                  <ShoppingBag
-                    size={30}
-                    className="mx-auto mb-3 text-primary-base"
-                  />
-
-                  <p className="text-base font-semibold text-text-primary">
-                    No products found
-                  </p>
-
-                  <p className="mt-2 text-sm leading-6 text-text-secondary">
-                    Try a different search or create a new product.
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-border-subtle">
-                  {filteredProducts.map((product) => {
-                    const added = isAdded(product.name);
-                    const outOfStock = product.stock <= 0;
-
-                    return (
-                      <div
-                        key={product.id}
-                        className="flex min-h-[76px] items-center gap-3 py-3"
-                      >
-                        <div
-                          className="flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl"
-                          style={{ backgroundColor: product.color }}
-                        >
-                          {product.emoji}
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-bold text-text-primary sm:text-base">
-                            {product.name}
-                          </p>
-
-                          <p className="mt-1.5 text-xs leading-5 text-text-secondary">
-                            {product.stock > 0
-                              ? `${product.stock} at ${product.warehouse}`
-                              : `None at ${product.warehouse}`}
-
-                            {product.bulk && (
-                              <span className="ml-2 inline-block rounded-full bg-primary-subtle px-2 py-0.5 text-[11px] font-semibold text-primary-base">
-                                Bulk
-                              </span>
-                            )}
-                          </p>
-                        </div>
-
-                        <div className="flex shrink-0 flex-col items-end gap-2">
-                          <p className="text-sm font-bold text-text-primary sm:text-base">
-                            {formatNaira(product.price)}
-                          </p>
-
-                          {outOfStock ? (
-                            <span className="text-xs font-medium text-text-secondary">
-                              Out of stock
-                            </span>
-                          ) : added ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-success-light px-3 py-1.5 text-xs font-semibold text-success-base">
-                              <Check size={13} strokeWidth={3} />
-                              Added
-                            </span>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => handleAdd(product)}
-                              aria-label={`Add ${product.name}`}
-                              className="flex size-9 items-center justify-center rounded-full bg-primary-active text-text-inverse transition hover:bg-primary-base"
-                            >
-                              <Plus size={19} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            <div className="shrink-0 border-t border-border-subtle bg-background-main px-5 pb-5 pt-4 sm:px-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setShowCreateForm(true);
-                  setError('');
-                }}
-                className="flex h-12 w-full items-center justify-center gap-2 rounded-full border border-dashed border-primary-base text-sm font-semibold text-primary-base transition hover:bg-primary-subtle"
-              >
-                <Plus size={18} />
-                Create a new product
-              </button>
-            </div>
-          </>
-        )}
-      </section>
-    </div>
-  );
-}
+// a guide price: "₦6,500" or "—" when this price list has none
+const showPrice = (kobo: number | null) =>
+  kobo === null ? '—' : formatNaira(kobo);
 
 /* --------------------------------------------------
    NEW INVOICE PAGE
@@ -484,47 +47,106 @@ export default function NewInvoicePage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isDevRoute = location.pathname.startsWith('/__dev');
+  // const isDevRoute = location.pathname.startsWith('/__dev');
 
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [lines, setLines] = useState<InvoiceLine[]>([]);
+  // Router state can bring an invoice to start from:
+  // - `draft`: Edit on a draft's details page
+  // - `back`: Edit on the Review screen (what the trader had chosen)
+  const routerState = location.state as {
+    draft?: ApiInvoice;
+    back?: ReviewState;
+  } | null;
+  const editing = routerState?.draft;
+  const back = routerState?.back;
+  const draftId = editing?._id ?? back?.draftId;
+
+  const [customer, setCustomer] = useState<InvoiceCustomer | null>(() => {
+    if (editing) {
+      return {
+        _id: editing.customerId,
+        name: editing.customerName,
+        phone: editing.customerPhone,
+        priceProfileId: editing.priceProfileId,
+      };
+    }
+    if (back) {
+      return {
+        _id: back.input.customerId,
+        name: back.input.customerName,
+        phone: back.input.customerPhone,
+        priceProfileId: back.input.priceProfileId,
+      };
+    }
+    return null;
+  });
+  const [locationId, setLocationId] = useState(
+    editing?.locationId ?? back?.input.locationId,
+  );
+  const [lines, setLines] = useState<InvoiceLine[]>(() => {
+    if (editing) {
+      return editing.items.map((item) => ({
+        productId: item.productId,
+        name: item.productName,
+        qty: item.quantity,
+      }));
+    }
+    if (back) {
+      return back.input.items.map((item) => ({
+        productId: item.productId,
+        name: back.lineNames[item.productId] ?? 'Product',
+        qty: item.quantity,
+      }));
+    }
+    return [];
+  });
 
   const [showAddItemModal, setShowAddItemModal] = useState(false);
   const [customerExpanded, setCustomerExpanded] = useState(false);
   const [warehouseExpanded, setWarehouseExpanded] = useState(false);
-
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(false);
-  const [restored, setRestored] = useState(false);
 
-  useEffect(() => {
-    try {
-      const storedDraft = localStorage.getItem(DRAFT_KEY);
+  const { data: locations = [] } = useLocations({ isActive: true });
+  const { data: profiles = [] } = usePriceProfiles();
+  // the products' price lists, for the guide prices on this screen
+  const { data: productData } = useProducts({ limit: 100 });
 
-      if (storedDraft) {
-        const draft = JSON.parse(storedDraft) as InvoiceDraft;
+  const saveDraftMutation = useSaveDraft();
+  const updateDraftMutation = useUpdateDraft();
+  const saving = saveDraftMutation.isPending || updateDraftMutation.isPending;
 
-        setCustomerName(draft.customerName ?? '');
-        setCustomerPhone(draft.customerPhone ?? '');
-        setLines(Array.isArray(draft.lines) ? draft.lines : []);
-      }
-    } catch (err) {
-      console.error('Unable to restore invoice draft:', err);
-    } finally {
-      setRestored(true);
-    }
-  }, []);
+  // the default location until the trader picks another
+  const chosenLocation =
+    locations.find((item) => item._id === locationId) ??
+    locations.find((item) => item.isDefault) ??
+    locations[0];
 
-  const total = useMemo(
-    () => lines.reduce((sum, line) => sum + line.qty * line.price, 0),
-    [lines],
+  // the customer's own price list, else the business default
+  const priceProfileId =
+    customer?.priceProfileId ??
+    profiles.find((profile) => profile.isDefault)?._id;
+  const priceListName =
+    profiles.find((profile) => profile._id === priceProfileId)?.name ??
+    'Default';
+
+  const productsById = useMemo(
+    () =>
+      new Map<string, Product>(
+        (productData?.products ?? []).map((product) => [product.id, product]),
+      ),
+    [productData],
   );
 
-  const totalQuantity = useMemo(
-    () => lines.reduce((sum, line) => sum + line.qty, 0),
-    [lines],
-  );
+  const priceOf = (productId: string, qty: number) =>
+    estimateUnitPriceKobo(productsById.get(productId), priceProfileId, qty);
+
+  const total = lines.reduce((total, line) => {
+    const product = productsById.get(line.productId);
+    const unitPrice = product?.retailPrice || 0;
+
+    return total + unitPrice * line.qty;
+  }, 0);
+
+  const totalQuantity = lines.reduce((sum, line) => sum + line.qty, 0);
 
   const today = new Date().toLocaleDateString('en-NG', {
     day: 'numeric',
@@ -533,7 +155,7 @@ export default function NewInvoicePage() {
   });
 
   // Generate initials from the first two words of the customer name.
-  const customerInitials = customerName
+  const customerInitials = (customer?.name ?? '')
     .trim()
     .split(/\s+/)
     .filter(Boolean)
@@ -543,14 +165,13 @@ export default function NewInvoicePage() {
 
   const addProductToInvoice = (newLine: InvoiceLine) => {
     setLines((current) => {
-      const existingIndex = current.findIndex(
-        (line) =>
-          line.name.trim().toLowerCase() === newLine.name.trim().toLowerCase(),
+      const existing = current.find(
+        (line) => line.productId === newLine.productId,
       );
 
-      if (existingIndex >= 0) {
-        return current.map((line, index) =>
-          index === existingIndex
+      if (existing) {
+        return current.map((line) =>
+          line.productId === newLine.productId
             ? { ...line, qty: line.qty + newLine.qty }
             : line,
         );
@@ -560,93 +181,98 @@ export default function NewInvoicePage() {
     });
 
     setError('');
-    setSaved(false);
   };
 
-  const increaseQuantity = (index: number) => {
+  const increaseQuantity = (productId: string) => {
     setLines((current) =>
-      current.map((line, i) =>
-        i === index ? { ...line, qty: line.qty + 1 } : line,
+      current.map((line) =>
+        line.productId === productId ? { ...line, qty: line.qty + 1 } : line,
       ),
     );
-
-    setSaved(false);
   };
 
-  const decreaseQuantity = (index: number) => {
+  const decreaseQuantity = (productId: string) => {
     setLines((current) =>
       current
-        .map((line, i) => (i === index ? { ...line, qty: line.qty - 1 } : line))
+        .map((line) =>
+          line.productId === productId ? { ...line, qty: line.qty - 1 } : line,
+        )
         .filter((line) => line.qty > 0),
     );
-
-    setSaved(false);
   };
 
-  const removeProduct = (index: number) => {
-    setLines((current) => current.filter((_, i) => i !== index));
-    setSaved(false);
+  const removeProduct = (productId: string) => {
+    setLines((current) =>
+      current.filter((line) => line.productId !== productId),
+    );
   };
 
-  const updateDraft = () => {
-    const draft: InvoiceDraft = {
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      lines,
-      total,
-    };
-
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-  };
-
-  const validateInvoice = () => {
-    if (!customerName.trim()) {
+  // checks the screen, then builds what the server wants
+  const buildInvoice = () => {
+    if (!customer) {
       setError('Please choose a customer before continuing.');
-      return false;
+      return null;
+    }
+
+    if (!chosenLocation) {
+      setError('Please add a location before creating invoices.');
+      return null;
+    }
+
+    if (!priceProfileId) {
+      setError('This customer has no price list. Set one up in Products.');
+      return null;
     }
 
     if (lines.length === 0) {
       setError('Please add at least one product to your invoice.');
-      return false;
+      return null;
     }
 
-    return true;
+    setError('');
+    return toInvoiceInput(customer, chosenLocation._id, priceProfileId, lines);
   };
 
+  // Save draft: no stock is taken and no payment link is made
   const saveDraft = () => {
-    if (!validateInvoice()) return false;
+    const input = buildInvoice();
+    if (!input) return;
 
-    try {
-      updateDraft();
-      setSaved(true);
-      setError('');
-      return true;
-    } catch (err) {
-      console.error('Unable to save invoice draft:', err);
-      setError('Unable to save your invoice. Please try again.');
-      return false;
+    const done = {
+      onSuccess: (draft: ApiInvoice) => {
+        toast.success('Draft saved');
+        navigate(`/invoices/${draft._id}`, { replace: true });
+      },
+      onError: (err: unknown) => toastApiError(err),
+    };
+
+    if (draftId) {
+      updateDraftMutation.mutate({ invoiceId: draftId, input }, done);
+    } else {
+      saveDraftMutation.mutate(input, done);
     }
   };
 
+  // Review: the server works out prices and stock on the next screen
   const reviewInvoice = () => {
-    if (!saveDraft()) return;
+    const input = buildInvoice();
+    if (!input) return;
 
-    navigate(isDevRoute ? '/__dev/review-invoice' : '/invoices/new/review');
+    const state: ReviewState = {
+      input,
+      draftId,
+      lineNames: Object.fromEntries(
+        lines.map((line) => [line.productId, line.name]),
+      ),
+    };
+    navigate('/invoices/new/review', {
+      state,
+    });
   };
 
   const goBack = () => {
-    navigate(isDevRoute ? '/__dev/invoice-preview' : '/invoices');
+    navigate('/invoices');
   };
-
-  if (!restored) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-background-main">
-        <p className="text-base font-medium text-text-primary">
-          Loading invoice...
-        </p>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background-main pb-24 lg:pb-8">
@@ -665,13 +291,13 @@ export default function NewInvoicePage() {
             <p className="text-xs font-medium text-text-secondary">Invoices</p>
 
             <h1 className="mt-1 text-2xl font-bold tracking-tight text-text-primary sm:text-3xl">
-              New Invoice
+              {draftId ? 'Edit draft' : 'New Invoice'}
             </h1>
           </div>
 
           <div className="hidden items-center gap-2 rounded-full bg-primary-subtle px-4 py-2 text-sm font-semibold text-primary-base sm:flex">
             <Receipt size={16} />
-            New Invoice
+            {draftId ? 'Draft' : 'New Invoice'}
           </div>
         </div>
 
@@ -679,7 +305,7 @@ export default function NewInvoicePage() {
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-6">
           {/* Left column */}
           <div className="min-w-0 space-y-3">
-            {/* Customer and warehouse dropdown cards */}
+            {/* Customer and location dropdown cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {/* Customer card */}
               <section className="min-w-0 self-start overflow-hidden rounded-xl bg-primary-active p-2.5 text-text-inverse">
@@ -709,10 +335,9 @@ export default function NewInvoicePage() {
                     "
                   >
                     <ChooseCustomerDialog
-                      value={customerName}
-                      onChange={(name) => {
-                        setCustomerName(name);
-                        setSaved(false);
+                      value={customer}
+                      onChange={(next) => {
+                        setCustomer(next);
                         setError('');
                       }}
                     />
@@ -739,38 +364,30 @@ export default function NewInvoicePage() {
                 </div>
 
                 {customerExpanded && (
-                  <div className="mt-2 border-t border-text-inverse/15 pt-3">
-                    {customerName && (
-                      <div className="mb-3 flex items-center gap-1.5 text-xs font-medium text-text-secondary-inverse">
-                        <CheckCircle2 size={13} />
-                        {customerName} selected
-                      </div>
+                  <div className="mt-2 space-y-1.5 border-t border-text-inverse/15 pt-3 text-xs text-text-secondary-inverse">
+                    {customer ? (
+                      <>
+                        <p className="flex items-center gap-1.5 font-medium">
+                          <CheckCircle2 size={13} />
+                          {customer.name} selected
+                        </p>
+                        <p>Phone: {customer.phone}</p>
+                        <p>Price list: {priceListName}</p>
+                        {typeof customer.totalOwedKobo === 'number' && (
+                          <p>
+                            Already owes{' '}
+                            {formatNaira(koboToNaira(customer.totalOwedKobo))}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <p>Choose a customer to see their details.</p>
                     )}
-
-                    <label
-                      htmlFor="customer-phone"
-                      className="mb-1.5 block text-xs font-medium text-text-secondary-inverse"
-                    >
-                      Customer phone number
-                      <span className="ml-1 opacity-75">(optional)</span>
-                    </label>
-
-                    <Input
-                      id="customer-phone"
-                      type="tel"
-                      value={customerPhone}
-                      onChange={(event) => {
-                        setCustomerPhone(event.target.value);
-                        setSaved(false);
-                      }}
-                      placeholder="Enter phone number"
-                      className="h-9 rounded-lg border-text-inverse/20 bg-text-inverse text-sm text-text-primary placeholder:text-text-tertiary focus-visible:ring-text-inverse/30"
-                    />
                   </div>
                 )}
               </section>
 
-              {/* Warehouse card */}
+              {/* Location card */}
               <section className="min-w-0 self-start overflow-hidden rounded-xl border border-border-default bg-background-main p-2.5">
                 <button
                   type="button"
@@ -788,7 +405,7 @@ export default function NewInvoicePage() {
                     </span>
 
                     <span className="mt-0.5 block truncate text-sm font-semibold text-text-primary">
-                      Maza Maza Warehouse
+                      {chosenLocation?.name ?? 'No location yet'}
                     </span>
                   </span>
 
@@ -801,26 +418,51 @@ export default function NewInvoicePage() {
                 </button>
 
                 {warehouseExpanded && (
-                  <div className="mt-2 border-t border-border-subtle px-1 pt-3">
-                    <p className="text-xs font-semibold text-text-primary">
-                      Warehouse details
-                    </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Take stock from"
+                    className="mt-2 space-y-1 border-t border-border-subtle pt-2"
+                  >
+                    {locations.map((item) => {
+                      const active = item._id === chosenLocation?._id;
+                      return (
+                        <button
+                          key={item._id}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            setLocationId(item._id);
+                            setWarehouseExpanded(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm transition ${
+                            active
+                              ? 'bg-primary-subtle font-semibold text-primary-base'
+                              : 'text-text-primary hover:bg-background-card'
+                          }`}
+                        >
+                          <span className="truncate">{item.name}</span>
+                          {active && <Check size={15} className="shrink-0" />}
+                        </button>
+                      );
+                    })}
 
-                    <p className="mt-1 text-xs leading-5 text-text-secondary">
-                      Stock for the products on this invoice will be deducted
-                      from Maza Maza Warehouse.
+                    <p className="px-2 pt-1 text-xs leading-5 text-text-secondary">
+                      Stock for this invoice is taken from here when it is sent.
                     </p>
                   </div>
                 )}
               </section>
             </div>
 
-            {/* Bulk importer notice */}
+            {/* Price list notice */}
             <div className="flex min-h-9 items-center gap-2 rounded-lg bg-success-light px-3 py-2 text-success-base">
               <CheckCircle2 size={15} className="shrink-0" />
 
               <p className="text-xs font-medium">
-                Bulk importer prices applied automatically
+                {customer
+                  ? `${priceListName} prices applied automatically`
+                  : 'Choose a customer to apply their prices'}
               </p>
             </div>
 
@@ -840,7 +482,8 @@ export default function NewInvoicePage() {
                 <button
                   type="button"
                   onClick={() => setShowAddItemModal(true)}
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary-base px-3.5 text-xs font-semibold text-text-inverse transition hover:bg-primary-hover"
+                  disabled={!chosenLocation}
+                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full bg-primary-base px-3.5 text-xs font-semibold text-text-inverse transition hover:bg-primary-hover disabled:opacity-50"
                 >
                   <Plus size={15} />
                   Add item
@@ -864,7 +507,8 @@ export default function NewInvoicePage() {
                   <button
                     type="button"
                     onClick={() => setShowAddItemModal(true)}
-                    className="mt-4 text-sm font-semibold text-primary-base"
+                    disabled={!chosenLocation}
+                    className="mt-4 text-sm font-semibold text-primary-base disabled:opacity-50"
                   >
                     Browse products
                   </button>
@@ -881,28 +525,33 @@ export default function NewInvoicePage() {
                   </div>
 
                   <div className="divide-y divide-border-subtle">
-                    {lines.map((line, index) => {
-                      const product = initialProducts.find(
-                        (item) =>
-                          item.name.trim().toLowerCase() ===
-                          line.name.trim().toLowerCase(),
-                      );
+                    {lines.map((line) => {
+                      const product = productsById.get(line.productId);
+                      const image = productsById.get(line.productId)?.image;
+                      const unitPrice = product?.retailPrice || 0;
+
+                      console.log('unit', product);
 
                       return (
                         <div
-                          key={`${line.name}-${index}`}
+                          key={line.productId}
                           className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-[minmax(0,1.5fr)_110px_110px_110px_24px] md:items-center md:gap-3"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            {product && (
-                              <span
-                                className="grid size-9 shrink-0 place-items-center rounded-lg text-lg"
-                                style={{
-                                  backgroundColor: product.color,
-                                }}
-                              >
-                                {product.emoji}
-                              </span>
+                            {image ? (
+                              <img
+                                src={image || boxIcon}
+                                alt=""
+                                className="size-9 shrink-0 rounded-lg object-cover"
+                              />
+                            ) : (
+                              <div className="size-14 rounded-[16px] flex shrink-0 items-center justify-center bg-primary-subtle">
+                                <img
+                                  src={boxIcon}
+                                  alt=""
+                                  className="size-7 opacity-70"
+                                />
+                              </div>
                             )}
 
                             <div className="min-w-0">
@@ -910,8 +559,8 @@ export default function NewInvoicePage() {
                                 {line.name}
                               </p>
 
-                              <p className="mt-1 text-xs text-text-secondary md:hidden">
-                                {formatNaira(line.price)} per unit
+                              <p className="mt-1 text-xs text-text-secondary">
+                                {showPrice(product?.retailPrice || 0)} per unit
                               </p>
                             </div>
                           </div>
@@ -925,7 +574,7 @@ export default function NewInvoicePage() {
                             <div className="flex h-8 items-center gap-1 rounded-lg border border-border-default px-1">
                               <button
                                 type="button"
-                                onClick={() => decreaseQuantity(index)}
+                                onClick={() => decreaseQuantity(line.productId)}
                                 aria-label={`Decrease ${line.name} quantity`}
                                 className="grid size-6 place-items-center rounded-md text-text-secondary transition hover:bg-primary-subtle hover:text-primary-base"
                               >
@@ -938,7 +587,7 @@ export default function NewInvoicePage() {
 
                               <button
                                 type="button"
-                                onClick={() => increaseQuantity(index)}
+                                onClick={() => increaseQuantity(line.productId)}
                                 aria-label={`Increase ${line.name} quantity`}
                                 className="grid size-6 place-items-center rounded-md bg-primary-base text-text-inverse transition hover:bg-primary-hover"
                               >
@@ -950,14 +599,8 @@ export default function NewInvoicePage() {
                           {/* Unit price */}
                           <div className="hidden text-right md:block">
                             <p className="text-sm font-medium text-text-primary">
-                              {formatNaira(line.price)}
+                              {formatNaira(unitPrice)}
                             </p>
-
-                            {product?.bulk && (
-                              <span className="mt-1 inline-block rounded-full bg-success-light px-2 py-0.5 text-[10px] font-medium text-success-base">
-                                Bulk price
-                              </span>
-                            )}
                           </div>
 
                           {/* Line total */}
@@ -967,13 +610,13 @@ export default function NewInvoicePage() {
                             </span>
 
                             <p className="text-sm font-semibold text-text-primary">
-                              {formatNaira(line.qty * line.price)}
+                              {showPrice(line.qty * unitPrice)}
                             </p>
                           </div>
 
                           <button
                             type="button"
-                            onClick={() => removeProduct(index)}
+                            onClick={() => removeProduct(line.productId)}
                             aria-label={`Remove ${line.name}`}
                             className="hidden size-7 items-center justify-center rounded-lg text-secondary-base transition hover:bg-secondary-base/10 md:flex"
                           >
@@ -982,7 +625,7 @@ export default function NewInvoicePage() {
 
                           <button
                             type="button"
-                            onClick={() => removeProduct(index)}
+                            onClick={() => removeProduct(line.productId)}
                             aria-label={`Remove ${line.name}`}
                             className="flex h-9 items-center justify-center gap-2 rounded-lg border border-border-subtle text-xs font-medium text-secondary-base md:hidden"
                           >
@@ -1000,11 +643,11 @@ export default function NewInvoicePage() {
               {lines.length > 0 && (
                 <div className="flex items-center justify-between border-t border-border-subtle px-4 py-3.5">
                   <span className="text-sm font-medium text-text-secondary">
-                    Subtotal
+                    Estimated subtotal
                   </span>
 
                   <span className="text-base font-bold text-text-primary">
-                    {formatNaira(total)}
+                    {showPrice(total)}
                   </span>
                 </div>
               )}
@@ -1015,51 +658,38 @@ export default function NewInvoicePage() {
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm text-text-secondary">
                       Items ({totalQuantity}{' '}
-                      {totalQuantity === 1 ? 'bundle' : 'bundles'})
+                      {totalQuantity === 1 ? 'unit' : 'units'})
                     </span>
 
                     <span className="text-sm font-semibold text-text-primary">
-                      {formatNaira(total)}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm text-text-secondary">
-                      Earlier balance
-                    </span>
-
-                    <span className="text-sm font-semibold text-text-primary">
-                      ₦0.00
+                      {showPrice(total)}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 border-t border-border-subtle pt-3">
                     <span className="text-sm font-semibold text-text-primary">
-                      Total due
+                      Estimated total
                     </span>
 
                     <span className="text-base font-bold text-text-primary">
-                      {formatNaira(total)}
+                      {showPrice(total)}
                     </span>
                   </div>
+
+                  <p className="text-xs text-text-tertiary">
+                    Final prices and stock are checked on the next screen.
+                  </p>
                 </div>
               </div>
             </section>
 
-            {/* Error and saved messages */}
+            {/* Error message */}
             {error && (
               <div
                 role="alert"
                 className="rounded-lg border border-secondary-base/30 bg-secondary-base/10 px-4 py-3 text-sm font-medium text-secondary-base"
               >
                 {error}
-              </div>
-            )}
-
-            {saved && (
-              <div className="flex items-center gap-2 rounded-lg border border-success-base/20 bg-success-light px-4 py-3 text-sm font-medium text-success-base">
-                <CheckCircle2 size={17} />
-                Your invoice draft has been saved.
               </div>
             )}
           </div>
@@ -1082,11 +712,11 @@ export default function NewInvoicePage() {
 
                   <div className="min-w-0">
                     <p className="break-words text-sm font-bold text-text-primary">
-                      {customerName || 'Customer name'}
+                      {customer?.name || 'Customer name'}
                     </p>
 
                     <p className="mt-1 break-all text-xs text-text-secondary">
-                      {customerPhone || 'Customer phone number'}
+                      {customer?.phone || 'Customer phone number'}
                     </p>
                   </div>
                 </div>
@@ -1107,7 +737,7 @@ export default function NewInvoicePage() {
                 <p className="break-words text-sm text-text-secondary">
                   Bill to{' '}
                   <span className="font-semibold text-text-primary">
-                    {customerName || 'Customer name'}
+                    {customer?.name || 'Customer name'}
                   </span>
                 </p>
 
@@ -1118,37 +748,42 @@ export default function NewInvoicePage() {
                   </p>
                 ) : (
                   <div className="space-y-3">
-                    {lines.map((line, index) => (
-                      <div
-                        key={`${line.name}-preview-${index}`}
-                        className="flex items-start justify-between gap-3"
-                      >
-                        <div className="min-w-0">
-                          <p className="break-words text-sm font-semibold text-text-primary">
-                            {line.name}
-                          </p>
+                    {lines.map((line) => {
+                      const product = productsById.get(line.productId);
+                      const unitPrice = product?.retailPrice || 0;
 
-                          <p className="mt-1 text-xs text-text-secondary">
-                            {line.qty} × {formatNaira(line.price)}
+                      return (
+                        <div
+                          key={`${line.productId}-preview`}
+                          className="flex items-start justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="break-words text-sm font-semibold text-text-primary">
+                              {line.name}
+                            </p>
+
+                            <p className="mt-1 text-xs text-text-secondary">
+                              {line.qty} × {showPrice(unitPrice)}
+                            </p>
+                          </div>
+
+                          <p className="shrink-0 text-sm font-semibold text-text-primary">
+                            {showPrice(line.qty * unitPrice)}
                           </p>
                         </div>
-
-                        <p className="shrink-0 text-sm font-semibold text-text-primary">
-                          {formatNaira(line.qty * line.price)}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
                 {/* Total */}
                 <div className="flex items-center justify-between gap-3 rounded-lg bg-text-primary/5 px-3 py-2.5">
                   <span className="text-sm font-medium text-text-secondary">
-                    Total
+                    Estimated total
                   </span>
 
                   <span className="break-words text-sm font-bold text-text-primary">
-                    {formatNaira(total)}
+                    {showPrice(total)}
                   </span>
                 </div>
               </div>
@@ -1159,6 +794,7 @@ export default function NewInvoicePage() {
               <Button
                 type="button"
                 onClick={reviewInvoice}
+                disabled={saving}
                 className="h-11 w-full rounded-full bg-primary-base text-sm font-semibold text-text-inverse hover:bg-primary-hover"
               >
                 Review invoice
@@ -1167,10 +803,11 @@ export default function NewInvoicePage() {
               <Button
                 type="button"
                 onClick={saveDraft}
+                disabled={saving}
                 variant="outline"
                 className="h-11 w-full rounded-full border-primary-base bg-background-main text-sm font-semibold text-primary-base hover:bg-primary-subtle"
               >
-                Save draft
+                {saving ? 'Saving...' : 'Save draft'}
               </Button>
             </div>
           </aside>
@@ -1185,6 +822,7 @@ export default function NewInvoicePage() {
             <Button
               type="button"
               onClick={reviewInvoice}
+              disabled={saving}
               className="h-11 w-full rounded-full bg-primary-base text-sm font-semibold text-text-inverse hover:bg-primary-hover"
             >
               Review invoice
@@ -1193,19 +831,24 @@ export default function NewInvoicePage() {
             <Button
               type="button"
               onClick={saveDraft}
+              disabled={saving}
               variant="outline"
               className="h-11 w-full rounded-full border-primary-base bg-background-main text-sm font-semibold text-primary-base hover:bg-primary-subtle"
             >
-              Save draft
+              {saving ? 'Saving...' : 'Save draft'}
             </Button>
           </div>
         </div>
       </div>
 
       {/* Add item modal */}
-      {showAddItemModal && (
+      {showAddItemModal && chosenLocation && (
         <AddItemModal
+          locationId={chosenLocation._id}
+          locationName={chosenLocation.name}
+          priceListName={priceListName}
           lines={lines}
+          priceOf={priceOf}
           onAdd={addProductToInvoice}
           onClose={() => setShowAddItemModal(false)}
         />
