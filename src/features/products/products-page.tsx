@@ -11,7 +11,7 @@ import ProductsLoading from "./components/products-loading";
 import DeleteProductDialog from "./components/delete-product-dialog";
 import { parseApiError } from "@/api/api";
 import { useDeleteProduct, useProducts } from "@/api/products/productsApi";
-import { useStockLocations } from "@/api/locations/locationsApi";
+import { useLocations, useStockLocations } from "@/api/locations/locationsApi";
 import { toast, toastApiError } from "@/lib/toast";
 import { useProductStock } from "./use-product-stock";
 import type { Product, StockFilter } from "./types";
@@ -28,8 +28,8 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   // which button is picked: all products or only low stock
   const [stockFilter, setStockFilter] = useState<StockFilter>("all");
-  // which location is picked ("all" or a location id)
-  const [locationId, setLocationId] = useState("all");
+  // the location the user picked ("all" or a location id), empty until they pick one
+  const [pickedLocationId, setPickedLocationId] = useState<string | null>(null);
   // the product the user wants to delete, empty when the popup is closed
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
 
@@ -53,6 +53,15 @@ export default function ProductsPage() {
   // the locations and the stock at each one, from the locations API
   const { data: locations = [] } = useStockLocations();
   const { stock, lowLevel } = useProductStock();
+
+  // the default location (the one from onboarding), the table starts on it
+  const { data: activeLocations = [] } = useLocations({ isActive: true });
+  const defaultLocationId =
+    activeLocations.find((location) => location.isDefault)?._id ??
+    activeLocations[0]?._id ??
+    "all";
+  // the picked location, or the default one if nothing is picked yet
+  const locationId = pickedLocationId ?? defaultLocationId;
 
   // sends the delete to the server
   const deleteProduct = useDeleteProduct();
@@ -81,46 +90,40 @@ export default function ProductsPage() {
     });
   };
 
-  // only the products that match the picked button and the location
-  // (the search is done by the server now)
+  // only the products that match the picked button
+  // (the search is done by the server, and every product stays in the list
+  // whichever location is picked, the location only changes the column)
   const products = allProducts.filter((product) => {
     // the stock numbers to look at: every location, or just the picked one
     const quantities =
       locationId === "all"
         ? Object.values(product.stock)
         : [product.stock[locationId] ?? 0];
-    // all locations: show every product. one location: it must have stock there
-    const matchesLocation =
-      locationId === "all" || quantities.some((qty) => qty > 0);
     // low means some stock, but less than the low level
     const isLow = quantities.some(
       (qty) => qty > 0 && qty < product.lowStockLevel,
     );
-    return matchesLocation && (stockFilter === "all" || isLow);
+    return stockFilter === "all" || isLow;
   });
 
-  // what to tell the user when the search or the filters find nothing
+  // what to tell the user when the search or the filter finds nothing
   const noResultsTitle = searchWord
     ? `No products match "${searchWord}"`
     : stockFilter !== "all"
       ? "No products are running low"
-      : locationId !== "all"
-        ? "No products have stock here"
-        : "No products found";
+      : "No products found";
   const noResultsMessage = searchWord
     ? "Try a different word, or clear the search."
     : stockFilter !== "all"
       ? "Nothing is below its low-stock level right now."
-      : locationId !== "all"
-        ? "Nothing has stock at this location yet."
-        : "Try changing the filters.";
+      : "Try changing the filters.";
 
-  // put the search and both filters back to the start
+  // put the search and the filters back to the start (the location goes back to the default)
   const clearFilters = () => {
     setSearch("");
     setSearchWord("");
     setStockFilter("all");
-    setLocationId("all");
+    setPickedLocationId(null);
     setPage(1);
   };
 
@@ -198,7 +201,7 @@ export default function ProductsPage() {
           stockFilter={stockFilter}
           onStockFilterChange={setStockFilter}
           locationId={locationId}
-          onLocationChange={setLocationId}
+          onLocationChange={setPickedLocationId}
         />
       </div>
       {/* the table fades a little while the next page is loading */}
@@ -221,6 +224,7 @@ export default function ProductsPage() {
           <ProductsTable
             products={products}
             locations={locations}
+            locationId={locationId}
             onDelete={setProductToDelete}
           />
         )}
