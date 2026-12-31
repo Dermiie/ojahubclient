@@ -5,12 +5,12 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
-} from '@tanstack/react-query';
-import { api, type ApiSuccess } from '@/api/api';
-import { koboToNaira } from '@/lib/money';
-import type { Product, Unit } from '@/features/products/types';
-import { usePriceProfiles } from './priceProfilesApi';
-import type { PriceProfile } from './priceProfilesApi';
+} from "@tanstack/react-query";
+import { api, type ApiSuccess } from "@/api/api";
+import { koboToNaira } from "@/lib/money";
+import type { Product, Unit } from "@/features/products/types";
+import { usePriceProfiles } from "./priceProfilesApi";
+import type { PriceProfile } from "./priceProfilesApi";
 
 // ---------- Types (from the Product API doc) ----------
 
@@ -23,12 +23,20 @@ export interface NewPrice {
   priceKobo: number;
 }
 
+// the stock a new product starts with at one location
+export interface NewOpeningStock {
+  locationId: string;
+  quantity: number;
+}
+
 // what we send to the server to create a product
 export interface NewProductInput {
   name: string;
   unit: string;
   category: string;
   prices: NewPrice[];
+  // optional: one entry per location, a location can only appear once
+  openingStock?: NewOpeningStock[];
 }
 
 // one price tier as the server sends it, the money is in kobo
@@ -89,7 +97,7 @@ type ProductResponse = ApiSuccess<{ product: ApiProduct }>;
 // ---------- The translator ----------
 
 // names for the tiers in order, only used until the real profile names load
-const TIER_LABELS = ['Retail', 'Semi-wholesale', 'Bulk importer'];
+const TIER_LABELS = ["Retail", "Semi-wholesale", "Bulk importer"];
 
 // the prices of a product, whichever format it was saved in
 function readPrices(item: ApiProduct): ApiPrice[] {
@@ -98,7 +106,7 @@ function readPrices(item: ApiProduct): ApiPrice[] {
 
   // older products only have the old format: turn it into the new one
   return (item.priceTiers ?? []).map((tier) => ({
-    priceProfileId: '', // the old format has no profile, the label stays "Retail"
+    priceProfileId: "", // the old format has no profile, the label stays "Retail"
     minQuantity: tier.minimumQuantity,
     maxQuantity: null,
     discountPercentage: 0,
@@ -111,7 +119,7 @@ export function toProduct(item: ApiProduct): Product {
   const prices = readPrices(item);
   // our screens know three units, anything else counts as bundle
   const unit: Unit =
-    item.unit === 'yard' || item.unit === 'piece' ? item.unit : 'bundle';
+    item.unit === "yard" || item.unit === "piece" ? item.unit : "bundle";
 
   // lowest quantity first, and the money from kobo to naira
   const priceTiers = [...prices]
@@ -167,7 +175,7 @@ export function withProfileNames(
 export async function getProducts(
   params: ProductsParams = {},
 ): Promise<{ products: Product[]; pagination: Pagination }> {
-  const { data } = await api.get<ProductsResponse>('/api/products', { params });
+  const { data } = await api.get<ProductsResponse>("/api/products", { params });
   return {
     products: data.body.products.map(toProduct),
     pagination: data.body.pagination,
@@ -184,9 +192,9 @@ export async function getProduct(productId: string): Promise<Product> {
 
 // names the saved answers, so the app can remember and refresh them
 export const productKeys = {
-  all: ['products'] as const,
-  list: (params: ProductsParams) => ['products', 'list', params] as const,
-  detail: (productId: string) => ['products', 'detail', productId] as const,
+  all: ["products"] as const,
+  list: (params: ProductsParams) => ["products", "list", params] as const,
+  detail: (productId: string) => ["products", "detail", productId] as const,
 };
 
 export const productsQueryOptions = (params: ProductsParams = {}) =>
@@ -208,7 +216,7 @@ export const useProduct = (productId?: string) => {
   // the profiles give each price its real name
   const { data: profiles } = usePriceProfiles();
   return useQuery({
-    queryKey: productKeys.detail(productId ?? ''),
+    queryKey: productKeys.detail(productId ?? ""),
     queryFn: () => getProduct(productId as string),
     enabled: Boolean(productId),
     // name each price by its real customer type
@@ -219,7 +227,7 @@ export const useProduct = (productId?: string) => {
 // ---------- Creating a product ----------
 // send the new product to the server
 export async function createProduct(input: NewProductInput): Promise<Product> {
-  const { data } = await api.post<ProductResponse>('/api/products', input);
+  const { data } = await api.post<ProductResponse>("/api/products", input);
   return toProduct(data.body.product);
 }
 

@@ -192,9 +192,13 @@ export default function AddProductPage() {
       return null;
     }
 
+    // the opening stock: only the locations where the user put in more than 0
+    const openingStock = Object.entries(stock)
+      .filter(([, quantity]) => quantity > 0)
+      .map(([locationId, quantity]) => ({ locationId, quantity }));
+
     // for now we send the retail price only, as one tier from 1 upwards
     // TODO: semi-wholesale, bulk and price breaks
-    // TODO: send the opening stock (the numbers in `stock`) once the stocks doc is ready
     return {
       name: name.trim(),
       unit: soldBy,
@@ -207,6 +211,8 @@ export default function AddProductPage() {
           priceKobo: nairaToKobo(Number(prices.retail)),
         },
       ],
+      // the server saves the product and its stock together, or neither
+      openingStock: openingStock.length > 0 ? openingStock : undefined,
     };
   };
 

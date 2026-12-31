@@ -4,12 +4,12 @@ import { Link } from "react-router";
 import boxIcon from "../assets/icons/box.svg";
 import type { Product, StockLocation } from "../types";
 
-// the columns: product, price, one for each location, total, status, delete button
-// (the number of locations is not fixed, so this is worked out here)
-const columnsFor = (locations: StockLocation[]): CSSProperties => ({
-  gridTemplateColumns: `338.281fr 131.778fr ${locations
-    .map(() => "110fr")
-    .join(" ")} 75.708fr 226.482fr 64px`,
+// the columns: product, price, the picked location (if there is one), total, status, delete button
+// ("All locations" has no location column, so this is worked out here)
+const columnsFor = (showLocation: boolean): CSSProperties => ({
+  gridTemplateColumns: `338.281fr 131.778fr ${
+    showLocation ? "150fr " : ""
+  }75.708fr 226.482fr 64px`,
 });
 
 const HEAD =
@@ -85,15 +85,22 @@ function TrashIcon() {
 export default function ProductsTable({
   products,
   locations,
+  locationId,
   onDelete,
 }: {
   products: Product[];
-  // the real locations, one column for each
+  // the real locations
   locations: StockLocation[];
+  // the picked location, or "all" for no location column
+  locationId: string;
   // called with the product when its delete button is clicked
   onDelete: (product: Product) => void;
 }) {
-  const columns = columnsFor(locations);
+  // the location that is picked, empty when "All locations" is picked
+  const shownLocation = locations.find(
+    (location) => location.id === locationId,
+  );
+  const columns = columnsFor(Boolean(shownLocation));
 
   // the row is a link, so stop the click from opening the product page
   const askDelete = (event: MouseEvent, product: Product) => {
@@ -109,11 +116,12 @@ export default function ProductsTable({
         <div className="grid" style={columns}>
           <div className={HEAD_LEFT}>Product</div>
           <div className={HEAD_RIGHT}>Retail price</div>
-          {locations.map((location) => (
-            <div key={location.id} className={HEAD_RIGHT} title={location.name}>
-              {location.shortName}
+          {/* only the picked location has a column */}
+          {shownLocation && (
+            <div className={HEAD_RIGHT} title={shownLocation.name}>
+              {shownLocation.shortName}
             </div>
-          ))}
+          )}
           <div className={HEAD_RIGHT}>Total</div>
           <div className={HEAD_LEFT}>Status</div>
           {/* empty, this is above the delete buttons */}
@@ -123,6 +131,11 @@ export default function ProductsTable({
         {products.map((product) => {
           const total = getTotal(product);
           const lowAt = getLowAt(product, locations);
+          // the stock at the picked location, 0 if none
+          const shownQty = shownLocation
+            ? (product.stock[shownLocation.id] ?? 0)
+            : 0;
+          const shownIsLow = shownQty > 0 && shownQty < product.lowStockLevel;
 
           // the whole row is a link to that product's page
           return (
@@ -156,19 +169,14 @@ export default function ProductsTable({
                 ₦{product.retailPrice.toLocaleString()}
               </div>
 
-              {/* stock at each location */}
-              {locations.map((location) => {
-                const qty = product.stock[location.id] ?? 0;
-                const isLow = qty > 0 && qty < product.lowStockLevel;
-                return (
-                  <div
-                    key={location.id}
-                    className={`${NUMBER} ${isLow ? "font-medium text-[#CC5500]" : "font-normal text-text-primary"}`}
-                  >
-                    {qty > 0 ? qty : "—"}
-                  </div>
-                );
-              })}
+              {/* stock at the picked location, a dash when there is none */}
+              {shownLocation && (
+                <div
+                  className={`${NUMBER} ${shownIsLow ? "font-medium text-[#CC5500]" : "font-normal text-text-primary"}`}
+                >
+                  {shownQty > 0 ? shownQty : "—"}
+                </div>
+              )}
 
               {/* total */}
               <div className={`${NUMBER} font-medium text-text-primary`}>
@@ -213,15 +221,22 @@ export default function ProductsTable({
         {products.map((product) => {
           const total = getTotal(product);
           const lowAt = getLowAt(product, locations);
+          // the stock at the picked location, 0 if none
+          const shownQty = shownLocation
+            ? (product.stock[shownLocation.id] ?? 0)
+            : 0;
 
-          // "Stall 3: 15 · Warehouse: 85", only the locations that have stock
-          const stockLine = locations
-            .filter((location) => (product.stock[location.id] ?? 0) > 0)
-            .map(
-              (location) =>
-                `${location.mobileName ?? location.shortName}: ${product.stock[location.id]}`,
-            )
-            .join(" · ");
+          // a location is picked: "Stall 3: 15", a dash when there is none
+          // "All locations": "Stall 3: 15 · Warehouse: 85", only the locations that have stock
+          const stockLine = shownLocation
+            ? `${shownLocation.mobileName ?? shownLocation.shortName}: ${shownQty > 0 ? shownQty : "—"}`
+            : locations
+                .filter((location) => (product.stock[location.id] ?? 0) > 0)
+                .map(
+                  (location) =>
+                    `${location.mobileName ?? location.shortName}: ${product.stock[location.id]}`,
+                )
+                .join(" · ");
 
           // the whole card is a link to that product's page
           return (

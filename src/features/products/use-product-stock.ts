@@ -10,7 +10,8 @@ import {
 const LIMIT = 100;
 
 export function useProductStock() {
-  const { data: locations = [] } = useStockLocations();
+  const { data: locations = [], isLoading: locationsLoading } =
+    useStockLocations();
 
   // one request for each location
   const results = useQueries({
@@ -38,5 +39,16 @@ export function useProductStock() {
     });
   });
 
-  return { stock, lowLevel };
+  // true while the locations or their stock are still on the way
+  const isLoading =
+    locationsLoading || results.some((result) => result.isLoading);
+  // true when the stock of a location could not be loaded (and we have nothing to show)
+  const isError = results.some((result) => result.isError && !result.data);
+  // ask again for the locations that failed
+  const refetch = () =>
+    results.forEach((result) => {
+      if (result.isError) result.refetch();
+    });
+
+  return { stock, lowLevel, isLoading, isError, refetch };
 }
