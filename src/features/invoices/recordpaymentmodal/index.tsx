@@ -1,171 +1,136 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from 'react';
 
-import { Banknote, Building2, Check, CreditCard, X } from "lucide-react";
+import { Banknote, Check, CreditCard, X } from 'lucide-react';
 
 import {
-  formatNaira,
-  getInvoiceBalance,
-  getInvoiceTotal,
-  recordInvoicePayment,
-  type Invoice,
-  type Customer,
-  type PaymentMode,
-  type PaymentMethod,
-} from "@/lib/invoices";
+  useRecordPayment,
+  type ManualPaymentMethod,
+} from '@/api/customerpayment/customerPaymentApi';
+import { shortReference, type ApiInvoice } from '@/api/invoices/invoicesApi';
+import { formatNaira, koboToNaira, nairaToKobo } from '@/lib/money';
+import { toast, toastApiError } from '@/lib/toast';
 
 interface RecordPaymentModalProps {
-  invoice: Invoice;
-  customer: Customer;
+  invoice: ApiInvoice;
   onClose: () => void;
-  onSaved: (invoice: Invoice, customer: Customer) => void;
 }
 
+type PaymentMode = 'full' | 'partial';
+
 const modes: { label: string; value: PaymentMode }[] = [
-  { label: "Paid in full", value: "full" },
-  { label: "Part payment", value: "partial" },
-  { label: "Book me down", value: "book-down" },
+  { label: 'Paid in full', value: 'full' },
+  { label: 'Part payment', value: 'partial' },
 ];
 
+// The backend records cash and POS. Transfers come in through the
+// payment link and are marked paid by themselves.
 const methods: {
-  label: PaymentMethod;
+  label: string;
+  value: ManualPaymentMethod;
   icon: typeof Banknote;
 }[] = [
-  { label: "Cash", icon: Banknote },
-  { label: "Transfer to my account", icon: Building2 },
-  { label: "POS", icon: CreditCard },
+  { label: 'Cash', value: 'cash', icon: Banknote },
+  { label: 'POS', value: 'pos', icon: CreditCard },
 ];
 
 export default function RecordPaymentModal({
   invoice,
-  customer,
   onClose,
-  onSaved,
 }: RecordPaymentModalProps) {
-  const outstanding = getInvoiceBalance(invoice);
-  const total = getInvoiceTotal(invoice);
+  const outstandingKobo = invoice.outstandingKobo;
 
-  const [mode, setMode] = useState<PaymentMode>("partial");
-  const [method, setMethod] = useState<PaymentMethod>("Cash");
-  const [amount, setAmount] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [mode, setMode] = useState<PaymentMode>('partial');
+  const [method, setMethod] = useState<ManualPaymentMethod>('cash');
+  const [partAmount, setPartAmount] = useState(''); // naira, as typed
+  const [error, setError] = useState('');
 
-  const customerFirstName = customer.name.split(" ")[0];
+  const record = useRecordPayment();
+  const saving = record.isPending;
 
-  const numericAmount = useMemo(() => {
-    const parsed = Number(amount.replace(/,/g, ""));
-    return Number.isFinite(parsed) ? parsed : 0;
-  }, [amount]);
+  const customerFirstName = invoice.customerName.split(' ')[0];
 
-  const amountToRecord =
-    mode === "full" || mode === "book-down" ? outstanding : numericAmount;
+  // "Paid in full" is always the whole balance; part payment is typed in naira
+  const typedNaira = Number(partAmount.replace(/,/g, ''));
+  const amountKobo =
+    mode === 'full'
+      ? outstandingKobo
+      : Number.isFinite(typedNaira)
+        ? nairaToKobo(typedNaira)
+        : 0;
+  const remainingKobo = Math.max(0, outstandingKobo - amountKobo);
 
-  const paidNow = mode === "book-down" ? 0 : amountToRecord;
-
-  const remainingBalance = Math.max(0, outstanding - paidNow);
-
-  const newCustomerBalance =
-    (customer.balance ?? 0) + (mode === "book-down" ? amountToRecord : 0);
-
-  const amountLabel =
-    mode === "book-down" ? "Amount to book down" : "Amount received";
-
-  const saveLabel = mode === "partial" ? "Save part payment" : "Save payment";
-
-  useEffect(() => {
-    if (mode === "full" || mode === "book-down") {
-      setAmount(String(outstanding));
-    } else {
-      setAmount("");
-    }
-
-    setError("");
-  }, [mode, outstanding]);
+  const chooseMode = (next: PaymentMode) => {
+    setMode(next);
+    setError('');
+  };
 
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !saving) {
-        onClose();
-      }
+      if (event.key === 'Escape' && !saving) onClose();
     };
 
-    window.addEventListener("keydown", handleEscape);
+    window.addEventListener('keydown', handleEscape);
 
     return () => {
-      window.removeEventListener("keydown", handleEscape);
+      window.removeEventListener('keydown', handleEscape);
     };
   }, [onClose, saving]);
 
   // Lock the page scroll behind the modal so only the modal can scroll.
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
-
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
 
     return () => {
       document.body.style.overflow = previousOverflow;
     };
   }, []);
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (saving) return;
-
-    setError("");
-
-    if (amountToRecord <= 0) {
-      setError("Enter an amount greater than zero.");
-      return;
-    }
-
-    if (amountToRecord > outstanding) {
-      setError("Amount cannot exceed the outstanding balance.");
-      return;
-    }
+    setError('');
 
     if (
-      mode === "partial" &&
-      (!Number.isInteger(amountToRecord) || !Number.isFinite(amountToRecord))
+      mode === 'partial' &&
+      (!Number.isFinite(typedNaira) || typedNaira <= 0)
     ) {
-      setError("Enter a valid whole-number amount.");
+      setError('Enter an amount greater than zero.');
       return;
     }
 
-    setSaving(true);
-
-    try {
-      const result = await recordInvoicePayment(invoice.no, {
-        mode,
-        amount: amountToRecord,
-        method: mode === "book-down" ? undefined : method,
-      });
-
-      onSaved(result.invoice, result.customer);
-      onClose();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to save payment. Please try again.",
-      );
-    } finally {
-      setSaving(false);
+    if (amountKobo > outstandingKobo) {
+      setError('Amount cannot exceed the outstanding balance.');
+      return;
     }
+
+    record.mutate(
+      { invoiceId: invoice._id, amountKobo, method },
+      {
+        onSuccess: ({ invoice: updated }) => {
+          toast.success(
+            updated.outstandingKobo === 0
+              ? 'Payment recorded. Invoice fully paid.'
+              : `Payment recorded. ${formatNaira(koboToNaira(updated.outstandingKobo))} still to pay.`,
+          );
+          onClose();
+        },
+        onError: (err) => toastApiError(err),
+      },
+    );
   };
 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-text-primary/55 sm:items-center sm:p-5"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !saving) {
-          onClose();
-        }
+        if (event.target === event.currentTarget && !saving) onClose();
       }}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="record-payment-title"
-        className="relative max-h-[94dvh] w-full overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-t-[22px] bg-background-main px-5 pb-5 pt-6 shadow-2xl sm:max-h-[90vh] sm:max-w-[420px] sm:rounded-[18px] sm:px-5 sm:py-5"
+        className="relative max-h-[94dvh] w-full overflow-y-auto overscroll-contain rounded-t-[22px] bg-background-main px-5 pb-5 pt-6 shadow-2xl [scrollbar-width:none] sm:max-h-[90vh] sm:max-w-[420px] sm:rounded-[18px] sm:px-5 sm:py-5 [&::-webkit-scrollbar]:hidden"
       >
         {/* Mobile handle */}
         <div className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-border-default sm:hidden" />
@@ -181,7 +146,8 @@ export default function RecordPaymentModal({
             </h2>
 
             <p className="mt-1 text-xs text-text-secondary">
-              {invoice.no} · {customer.name}
+              {shortReference(invoice.invoiceReference)} ·{' '}
+              {invoice.customerName}
             </p>
           </div>
 
@@ -197,18 +163,18 @@ export default function RecordPaymentModal({
         </div>
 
         {/* Payment mode */}
-        <div className="mt-4 grid grid-cols-3 rounded-full bg-primary-subtle p-1">
+        <div className="mt-4 grid grid-cols-2 rounded-full bg-primary-subtle p-1">
           {modes.map((item) => (
             <button
               key={item.value}
               type="button"
               disabled={saving}
-              onClick={() => setMode(item.value)}
+              onClick={() => chooseMode(item.value)}
               aria-pressed={mode === item.value}
               className={`min-h-9 rounded-full px-2 text-xs font-semibold transition ${
                 mode === item.value
-                  ? "bg-primary-base text-text-inverse shadow-sm"
-                  : "text-text-secondary hover:text-text-primary"
+                  ? 'bg-primary-base text-text-inverse shadow-sm'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               {item.label}
@@ -219,41 +185,30 @@ export default function RecordPaymentModal({
         {/* Payment method */}
         <div className="mt-4">
           <p className="mb-2.5 text-sm font-medium text-text-primary">
-            {mode === "book-down" ? "Credit arrangement" : "How did they pay?"}
+            How did they pay?
           </p>
 
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {methods.map((item) => {
               const Icon = item.icon;
-              const selected = method === item.label;
+              const selected = method === item.value;
 
               return (
                 <button
-                  key={item.label}
+                  key={item.value}
                   type="button"
-                  disabled={mode === "book-down" || saving}
-                  onClick={() => setMethod(item.label)}
+                  disabled={saving}
+                  onClick={() => setMethod(item.value)}
                   aria-pressed={selected}
                   className={`flex min-h-[68px] flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 transition ${
-                    mode === "book-down"
-                      ? "cursor-not-allowed border-border-subtle bg-background-main text-text-disabled"
-                      : selected
-                        ? "border-primary-base bg-primary-subtle text-primary-base"
-                        : "border-border-default bg-background-main text-text-primary hover:border-primary-base hover:bg-primary-subtle"
+                    selected
+                      ? 'border-primary-base bg-primary-subtle text-primary-base'
+                      : 'border-border-default bg-background-main text-text-primary hover:border-primary-base hover:bg-primary-subtle'
                   }`}
                 >
                   <Icon size={18} />
-
                   <span className="text-center text-xs font-medium leading-4">
-                    {item.label === "Transfer to my account" ? (
-                      <>
-                        Transfer to my
-                        <br />
-                        account
-                      </>
-                    ) : (
-                      item.label
-                    )}
+                    {item.label}
                   </span>
                 </button>
               );
@@ -267,7 +222,7 @@ export default function RecordPaymentModal({
             htmlFor="payment-amount"
             className="mb-2 block text-xs font-medium text-text-secondary"
           >
-            {amountLabel}
+            Amount received
           </label>
 
           <div className="flex h-11 items-center rounded-lg border border-primary-base bg-primary-subtle px-3">
@@ -275,54 +230,50 @@ export default function RecordPaymentModal({
               ₦
             </span>
 
-            <input
-              id="payment-amount"
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max={outstanding}
-              step="1"
-              value={amount}
-              disabled={mode === "full" || mode === "book-down" || saving}
-              onChange={(event) => {
-                setAmount(event.target.value);
-                setError("");
-              }}
-              placeholder="Enter amount"
-              className="h-full w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:font-normal placeholder:text-text-tertiary disabled:opacity-70"
-            />
+            {mode === 'full' ? (
+              <span className="text-sm font-semibold text-text-primary opacity-70">
+                {formatNaira(koboToNaira(outstandingKobo)).replace('₦', '')}
+              </span>
+            ) : (
+              <input
+                id="payment-amount"
+                type="number"
+                inputMode="decimal"
+                min="1"
+                step="any"
+                value={partAmount}
+                disabled={saving}
+                onChange={(event) => {
+                  setPartAmount(event.target.value);
+                  setError('');
+                }}
+                placeholder="Enter amount"
+                className="h-full w-full bg-transparent text-sm font-semibold text-text-primary outline-none placeholder:font-normal placeholder:text-text-tertiary disabled:opacity-70"
+              />
+            )}
           </div>
         </div>
 
         {/* Payment summary */}
         <div className="mt-3 space-y-2.5 rounded-lg bg-secondary-base/15 p-3.5">
           <div className="flex justify-between gap-3 text-xs text-secondary-base">
-            <span>Invoice total</span>
+            <span>Still to pay</span>
             <span className="font-medium text-text-primary">
-              {formatNaira(total)}
+              {formatNaira(koboToNaira(outstandingKobo))}
             </span>
           </div>
 
           <div className="flex justify-between gap-3 text-xs text-secondary-base">
             <span>Paid now</span>
             <span className="font-medium text-text-primary">
-              {paidNow > 0 ? "-" : ""}
-              {formatNaira(paidNow)}
+              {amountKobo > 0 ? '-' : ''}
+              {formatNaira(koboToNaira(Math.min(amountKobo, outstandingKobo)))}
             </span>
           </div>
 
           <div className="flex justify-between gap-3 border-t border-secondary-base/50 pt-2.5 text-xs font-bold text-text-primary">
-            <span>
-              {mode === "book-down"
-                ? `Added to ${customerFirstName}'s balance`
-                : "Remaining invoice balance"}
-            </span>
-
-            <span>
-              {formatNaira(
-                mode === "book-down" ? newCustomerBalance : remainingBalance,
-              )}
-            </span>
+            <span>Remaining invoice balance</span>
+            <span>{formatNaira(koboToNaira(remainingKobo))}</span>
           </div>
         </div>
 
@@ -331,31 +282,24 @@ export default function RecordPaymentModal({
           <Check size={13} className="mt-0.5 flex-none text-success-base" />
 
           <p className="text-xs leading-relaxed text-text-secondary">
-            {mode === "book-down" ? (
-              "This amount will be added to the customer's balance. No payment will be recorded as received."
-            ) : (
-              <>
-                <span className="font-semibold text-text-primary">
-                  Paid through the OjaHub link?
-                </span>{" "}
-                You don't need to record it. Transfer and card payments are
-                marked paid automatically.
-              </>
-            )}
+            <span className="font-semibold text-text-primary">
+              Paid through the OjaHub link?
+            </span>{' '}
+            You don&apos;t need to record it. Transfer and card payments are
+            marked paid automatically.
           </p>
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-text-tertiary">
-          {mode === "book-down"
-            ? "The customer can pay the outstanding balance later."
-            : `${customerFirstName} can still pay the rest by transfer with the same link`}
+          {customerFirstName} can still pay the rest by transfer with the
+          payment link.
         </p>
 
         {/* Error */}
         {error && (
           <p
             role="alert"
-            className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700"
+            className="mt-3 rounded-lg border border-error-base/20 bg-error-subtle px-3 py-3 text-sm text-error-base"
           >
             {error}
           </p>
@@ -374,11 +318,15 @@ export default function RecordPaymentModal({
 
           <button
             type="button"
-            disabled={saving || outstanding <= 0}
+            disabled={saving || outstandingKobo <= 0}
             onClick={handleSave}
             className="h-11 rounded-full bg-primary-base px-7 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[140px]"
           >
-            {saving ? "Saving..." : saveLabel}
+            {saving
+              ? 'Saving...'
+              : mode === 'partial'
+                ? 'Save part payment'
+                : 'Save payment'}
           </button>
         </div>
       </section>

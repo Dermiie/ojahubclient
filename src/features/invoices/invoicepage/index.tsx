@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import {
   Search,
   Plus,
@@ -9,38 +8,50 @@ import {
   X,
   Receipt,
 } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 
 import {
-  fetchInvoices,
-  fetchCustomers,
-  formatNaira,
-  getInvoiceTotal,
-  getInvoiceBalance,
-  getItemsSummary,
-} from '@/lib/invoices';
+  invoiceLabel,
+  shortReference,
+  useInvoices,
+  useInvoicesSummary,
+  type ApiInvoice,
+  type InvoiceLabel,
+  type InvoicesFilter,
+} from '@/api/invoices/invoicesApi';
+import { formatNaira, koboToNaira } from '@/lib/money';
 
-import type { Invoice } from '@/lib/invoices';
+const INVOICES_PER_PAGE = 10;
 
-type InvoiceFilter = 'All' | Invoice['status'] | 'Outstanding';
+// one tab per server filter; Drafts uses `status`, the rest use `filter`
+const TABS: { label: string; filter?: InvoicesFilter; status?: 'draft' }[] = [
+  { label: 'All', filter: 'all' },
+  { label: 'Waiting', filter: 'waiting' },
+  { label: 'Part-paid', filter: 'part_paid' },
+  { label: 'Paid', filter: 'paid' },
+  { label: 'Owing', filter: 'owing' },
+  { label: 'Drafts', status: 'draft' },
+];
 
-const INVOICES_PER_PAGE = 5;
+type Tab = (typeof TABS)[number];
 
-const statusStyles: Record<Invoice['status'], string> = {
+const statusStyles: Record<InvoiceLabel, string> = {
+  Draft: 'bg-background-muted text-text-tertiary',
   Waiting: 'bg-background-muted text-text-secondary',
-  Paid: 'bg-success-light text-success-base',
+  'Booked down': 'bg-secondary-base/15 text-secondary-base',
   'Part-paid': 'bg-primary-subtle text-primary-base',
-  Owing: 'bg-secondary-base/15 text-secondary-base',
+  Paid: 'bg-success-light text-success-base',
 };
 
-const statusDots: Record<Invoice['status'], string> = {
+const statusDots: Record<InvoiceLabel, string> = {
+  Draft: 'bg-text-tertiary',
   Waiting: 'bg-text-tertiary',
-  Paid: 'bg-success-base',
+  'Booked down': 'bg-secondary-base',
   'Part-paid': 'bg-primary-base',
-  Owing: 'bg-secondary-base',
+  Paid: 'bg-success-base',
 };
 
-function StatusBadge({ status }: { status: Invoice['status'] }) {
+function StatusBadge({ status }: { status: InvoiceLabel }) {
   return (
     <span
       className={`inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ${statusStyles[status]}`}
@@ -83,138 +94,75 @@ function CustomerAvatar({
   );
 }
 
+// "Swiss Voile ×12, Ankara ×3"
+const itemsSummary = (invoice: ApiInvoice) =>
+  invoice.items
+    .map((item) => `${item.productName} ×${item.quantity}`)
+    .join(', ');
+
+// "Today", "Yesterday" or "28 Dec 2026", in the trader's own time
+function dayLabel(iso: string) {
+  const date = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString('en-NG', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+const timeLabel = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-NG', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
 export default function InvoicesPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeStatus, setActiveStatus] = useState<InvoiceFilter>('All');
-  const [showMobileSearch, setShowMobileSearch] = useState(false);
+  const navigate = useNavigate();
+  const [searchTerm, setSearchTerm] = useState(''); // what is in the box
+  const [search, setSearch] = useState(''); // what we ask the server for
+  const [tab, setTab] = useState<Tab>(TABS[0]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [showMobileSearch, setShowMobileSearch] = useState(false);
 
-  const {
-    data: invoices = [],
-    isLoading: invoicesLoading,
-    isError: invoicesError,
-    refetch: refetchInvoices,
-  } = useQuery({
-    queryKey: ['invoices'],
-    queryFn: fetchInvoices,
-  });
-
-  const {
-    data: customers = [],
-    isLoading: customersLoading,
-    isError: customersError,
-    refetch: refetchCustomers,
-  } = useQuery({
-    queryKey: ['customers'],
-    queryFn: fetchCustomers,
-  });
-
-  const isLoading = invoicesLoading || customersLoading;
-  const hasError = invoicesError || customersError;
-
-  const customerMap = useMemo(
-    () => new Map(customers.map((customer) => [customer.id, customer])),
-    [customers],
-  );
-
-  const getCustomerName = (invoice: Invoice) =>
-    customerMap.get(invoice.customerId)?.name ?? invoice.customerId;
-
-  const stats = useMemo(() => {
-    const waiting = invoices.filter((invoice) => invoice.status === 'Waiting');
-
-    const outstanding = invoices.filter(
-      (invoice) => invoice.status === 'Owing' || invoice.status === 'Part-paid',
-    );
-
-    const paidToday = invoices.filter(
-      (invoice) =>
-        invoice.status === 'Paid' && invoice.day.toLowerCase() === 'today',
-    );
-
-    return {
-      waitingAmount: waiting.reduce(
-        (sum, invoice) => sum + getInvoiceBalance(invoice),
-        0,
-      ),
-      waitingCount: waiting.length,
-
-      outstandingAmount: outstanding.reduce(
-        (sum, invoice) => sum + getInvoiceBalance(invoice),
-        0,
-      ),
-      outstandingCount: outstanding.length,
-
-      paidTodayAmount: paidToday.reduce(
-        (sum, invoice) => sum + invoice.paid,
-        0,
-      ),
-      paidTodayCount: paidToday.length,
-    };
-  }, [invoices]);
-
-  const statusCounts = useMemo(
-    () => ({
-      All: invoices.length,
-      Waiting: invoices.filter((item) => item.status === 'Waiting').length,
-      Paid: invoices.filter((item) => item.status === 'Paid').length,
-      'Part-paid': invoices.filter((item) => item.status === 'Part-paid')
-        .length,
-      Owing: invoices.filter((item) => item.status === 'Owing').length,
-    }),
-    [invoices],
-  );
-
-  const filteredInvoices = useMemo(() => {
-    const search = searchTerm.trim().toLowerCase();
-
-    return invoices.filter((invoice) => {
-      const customerName =
-        customerMap.get(invoice.customerId)?.name ?? invoice.customerId;
-
-      const matchesStatus =
-        activeStatus === 'All' ||
-        (activeStatus === 'Outstanding'
-          ? invoice.status === 'Owing' || invoice.status === 'Part-paid'
-          : invoice.status === activeStatus);
-
-      const searchableText = [
-        invoice.no,
-        invoice.customerId,
-        customerName,
-        getItemsSummary(invoice),
-        invoice.status,
-      ]
-        .join(' ')
-        .toLowerCase();
-
-      return matchesStatus && (!search || searchableText.includes(search));
-    });
-  }, [invoices, customerMap, activeStatus, searchTerm]);
-
-  // Reset pagination whenever the search or status filter changes.
+  // ask the server 400 ms after the last key press, from page 1
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, activeStatus, invoices]);
+    const timer = setTimeout(() => {
+      setSearch(searchTerm);
+      setCurrentPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredInvoices.length / INVOICES_PER_PAGE),
-  );
+  const {
+    data: invoiceData,
+    isPending: isLoading,
+    isError: hasError,
+    refetch,
+  } = useInvoices({
+    page: currentPage,
+    limit: INVOICES_PER_PAGE,
+    search,
+    filter: tab.filter,
+    status: tab.status,
+  });
 
-  const paginatedInvoices = useMemo(() => {
-    const startIndex = (currentPage - 1) * INVOICES_PER_PAGE;
-    return filteredInvoices.slice(startIndex, startIndex + INVOICES_PER_PAGE);
-  }, [filteredInvoices, currentPage]);
+  const { data: summary } = useInvoicesSummary();
+
+  const invoices = useMemo(() => invoiceData?.invoices ?? [], [invoiceData]);
+  const totalInvoices = invoiceData?.pagination.total ?? 0;
+  const totalPages = Math.max(1, invoiceData?.pagination.totalPages ?? 1);
 
   const firstInvoiceNumber =
-    filteredInvoices.length === 0
-      ? 0
-      : (currentPage - 1) * INVOICES_PER_PAGE + 1;
-
+    totalInvoices === 0 ? 0 : (currentPage - 1) * INVOICES_PER_PAGE + 1;
   const lastInvoiceNumber = Math.min(
     currentPage * INVOICES_PER_PAGE,
-    filteredInvoices.length,
+    totalInvoices,
   );
 
   const pageNumbers = useMemo(() => {
@@ -250,40 +198,40 @@ export default function InvoicesPage() {
 
   // Group only the current page's invoices by day for the mobile list.
   const groupedInvoices = useMemo(() => {
-    const groups: Array<{ day: string; items: Invoice[] }> = [];
+    const groups: Array<{ day: string; items: ApiInvoice[] }> = [];
 
-    paginatedInvoices.forEach((invoice) => {
-      const group = groups.find((item) => item.day === invoice.day);
+    invoices.forEach((invoice) => {
+      const day = dayLabel(invoice.createdAt);
+      const group = groups.find((item) => item.day === day);
 
       if (group) {
         group.items.push(invoice);
       } else {
-        groups.push({ day: invoice.day, items: [invoice] });
+        groups.push({ day, items: [invoice] });
       }
     });
 
     return groups;
-  }, [paginatedInvoices]);
+  }, [invoices]);
 
-  const hasFilters = Boolean(searchTerm) || activeStatus !== 'All';
+  const hasFilters = Boolean(searchTerm) || tab.label !== 'All';
 
-  const filters: Array<'All' | Invoice['status']> = [
-    'All',
-    'Waiting',
-    'Paid',
-    'Part-paid',
-    'Owing',
-  ];
-
-  const handleRetry = () => {
-    void refetchInvoices();
-    void refetchCustomers();
+  const chooseTab = (next: Tab) => {
+    setTab(next);
+    setCurrentPage(1);
   };
 
   const clearFilters = () => {
     setSearchTerm('');
-    setActiveStatus('All');
+    chooseTab(TABS[0]);
   };
+
+  // money received today, from GET /api/invoices/summary
+  const cards = [
+    { label: 'Received today', value: summary?.receivedToday },
+    { label: 'Transfers verified today', value: summary?.verifiedTransfers },
+    { label: 'Cash and POS today', value: summary?.cashAndPos },
+  ];
 
   return (
     // A div, not <main>: the dashboard layout already wraps every page in <main>
@@ -325,104 +273,59 @@ export default function InvoicesPage() {
         </Link>
       </header>
 
-      {/* Summary cards */}
+      {/* Summary cards: the first keeps the dark style */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {/* Waiting */}
-        <button
-          type="button"
-          onClick={() => setActiveStatus('Waiting')}
-          aria-pressed={activeStatus === 'Waiting'}
-          className="group relative min-w-0 overflow-hidden rounded-2xl bg-primary-active p-5 text-left text-text-inverse transition hover:shadow-md sm:p-6"
-        >
-          <div className="pointer-events-none absolute -right-10 -top-16 size-44 rounded-full border border-text-inverse/10" />
-          <div className="pointer-events-none absolute -right-3 -top-10 size-28 rounded-full border border-text-inverse/10" />
+        {cards.map((card, index) => (
+          <div
+            key={card.label}
+            className={`relative min-w-0 overflow-hidden rounded-2xl p-5 sm:p-6 ${
+              index === 0
+                ? 'bg-primary-active text-text-inverse'
+                : index === 1
+                  ? 'bg-secondary-base/15'
+                  : 'col-span-2 border border-border-default bg-background-main md:col-span-1'
+            }`}
+          >
+            {index === 0 && (
+              <>
+                <div className="pointer-events-none absolute -right-10 -top-16 size-44 rounded-full border border-text-inverse/10" />
+                <div className="pointer-events-none absolute -right-3 -top-10 size-28 rounded-full border border-text-inverse/10" />
+              </>
+            )}
 
-          <div className="relative">
-            <span className="block text-xs font-medium text-text-secondary-inverse">
-              Waiting for transfer
+            <span
+              className={`relative block text-xs font-medium ${
+                index === 0
+                  ? 'text-text-secondary-inverse'
+                  : 'text-text-secondary'
+              }`}
+            >
+              {card.label}
             </span>
 
-            <p className="mt-2 text-xl font-bold tracking-tight wrap-anywhere sm:text-2xl">
-              {formatNaira(stats.waitingAmount)}
+            <p
+              className={`relative mt-2 text-xl font-bold tracking-tight wrap-anywhere sm:text-2xl ${
+                index === 0 ? '' : 'text-text-primary'
+              }`}
+            >
+              {card.value
+                ? formatNaira(koboToNaira(card.value.amountKobo))
+                : '—'}
             </p>
-          </div>
 
-          <div className="relative mt-4 flex items-center justify-between">
-            <span className="text-xs text-text-secondary-inverse">
-              {stats.waitingCount}{' '}
-              {stats.waitingCount === 1 ? 'invoice' : 'invoices'} awaiting
-              payment
+            <span
+              className={`relative mt-4 block text-xs ${
+                index === 0
+                  ? 'text-text-secondary-inverse'
+                  : 'text-text-tertiary'
+              }`}
+            >
+              {card.value
+                ? `${card.value.count} ${card.value.count === 1 ? 'payment' : 'payments'}`
+                : 'Loading…'}
             </span>
           </div>
-        </button>
-
-        {/* Owing or part-paid */}
-        <button
-          type="button"
-          onClick={() => setActiveStatus('Outstanding')}
-          aria-pressed={activeStatus === 'Outstanding'}
-          className="group min-w-0 rounded-2xl bg-secondary-base/15 p-5 text-left transition hover:shadow-md sm:p-6"
-        >
-          <span className="block text-xs font-medium text-text-secondary">
-            <span className="sm:hidden">Owing / part-paid</span>
-            <span className="hidden sm:inline">Owing or part-paid</span>
-          </span>
-
-          <p className="mt-2 text-xl font-bold tracking-tight text-text-primary wrap-anywhere sm:text-2xl">
-            {formatNaira(stats.outstandingAmount)}
-          </p>
-
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <span className="min-w-0 text-xs text-text-secondary">
-              {stats.outstandingCount}{' '}
-              {stats.outstandingCount === 1 ? 'invoice' : 'invoices'} part-paid
-              or owing
-            </span>
-
-            <ChevronRight
-              size={18}
-              className="shrink-0 text-secondary-base transition group-hover:translate-x-1"
-            />
-          </div>
-
-          <span className="mt-2 block text-xs text-secondary-base">
-            {stats.outstandingCount}{' '}
-            {stats.outstandingCount === 1 ? 'invoice' : 'invoices'}
-          </span>
-        </button>
-
-        {/* Paid today */}
-        <button
-          type="button"
-          onClick={() => setActiveStatus('Paid')}
-          aria-pressed={activeStatus === 'Paid'}
-          className="group col-span-2 min-w-0 rounded-2xl border border-border-default bg-background-main p-5 text-left transition hover:shadow-md sm:p-6 md:col-span-1"
-        >
-          <span className="block text-xs font-medium text-text-secondary">
-            Paid today
-          </span>
-
-          <p className="mt-2 text-2xl font-bold tracking-tight text-text-primary wrap-anywhere">
-            {formatNaira(stats.paidTodayAmount)}
-          </p>
-
-          <div className="mt-4 flex items-center justify-between gap-2">
-            <span className="min-w-0 text-xs text-text-tertiary">
-              {stats.paidTodayCount} completed{' '}
-              {stats.paidTodayCount === 1 ? 'payment' : 'payments'}
-            </span>
-
-            <ChevronRight
-              size={18}
-              className="shrink-0 text-text-tertiary transition group-hover:translate-x-1"
-            />
-          </div>
-
-          <span className="mt-2 block text-xs text-success-base">
-            {stats.paidTodayCount}{' '}
-            {stats.paidTodayCount === 1 ? 'invoice' : 'invoices'} · all verified
-          </span>
-        </button>
+        ))}
       </section>
 
       {/* Search and status filters */}
@@ -442,7 +345,7 @@ export default function InvoicesPage() {
             type="search"
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
-            placeholder="Search invoice, customer or product..."
+            placeholder="Search invoice number, customer or phone..."
             aria-label="Search invoices"
             className="h-10 w-full rounded-xl border border-transparent bg-background-card pl-11 pr-10 text-sm text-text-primary outline-none transition placeholder:text-text-tertiary focus:border-primary-base focus:bg-background-main focus:ring-2 focus:ring-primary-base/10"
           />
@@ -462,14 +365,14 @@ export default function InvoicesPage() {
         {/* Filters */}
         <div className="min-w-0 xl:flex-none">
           <div className="flex flex-wrap items-center gap-2">
-            {filters.map((status) => {
-              const active = activeStatus === status;
+            {TABS.map((item) => {
+              const active = tab.label === item.label;
 
               return (
                 <button
-                  key={status}
+                  key={item.label}
                   type="button"
-                  onClick={() => setActiveStatus(status)}
+                  onClick={() => chooseTab(item)}
                   aria-pressed={active}
                   className={`inline-flex h-9 flex-none items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition sm:h-8 sm:px-3.5 sm:text-xs ${
                     active
@@ -477,23 +380,12 @@ export default function InvoicesPage() {
                       : 'border-border-default bg-background-main text-text-secondary hover:border-primary-base/50'
                   }`}
                 >
-                  {status}
+                  {item.label}
 
-                  <span
-                    className={`text-xs ${
-                      active ? 'text-text-inverse/75' : 'text-text-tertiary'
-                    }`}
-                  >
-                    {statusCounts[status]}
-                  </span>
-
-                  {status === 'Waiting' && (
-                    <span
-                      className={`text-xs sm:hidden ${
-                        active ? 'text-text-inverse/75' : 'text-text-tertiary'
-                      }`}
-                    >
-                      · {statusCounts[status]}
+                  {/* the server counts only the open tab */}
+                  {active && !isLoading && (
+                    <span className="text-xs text-text-inverse/75">
+                      {totalInvoices}
                     </span>
                   )}
                 </button>
@@ -501,20 +393,6 @@ export default function InvoicesPage() {
             })}
           </div>
         </div>
-
-        {activeStatus === 'Outstanding' && (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-secondary xl:basis-full">
-            <span>Showing Part-paid and Owing invoices</span>
-
-            <button
-              type="button"
-              onClick={() => setActiveStatus('All')}
-              className="font-semibold text-primary-base hover:underline"
-            >
-              Clear
-            </button>
-          </div>
-        )}
       </section>
 
       {/* Invoice results */}
@@ -523,11 +401,7 @@ export default function InvoicesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default bg-background-main px-4 py-5 sm:px-6">
           <div>
             <h2 className="text-base font-semibold text-text-primary sm:text-lg">
-              {activeStatus === 'Outstanding'
-                ? 'Outstanding invoices'
-                : activeStatus === 'All'
-                  ? 'All invoices'
-                  : `${activeStatus} invoices`}
+              {tab.label === 'All' ? 'All invoices' : `${tab.label} invoices`}
             </h2>
 
             <p className="mt-1 text-xs text-text-tertiary sm:text-sm">
@@ -536,8 +410,7 @@ export default function InvoicesPage() {
           </div>
 
           <span className="rounded-full bg-background-muted px-4 py-2 text-xs font-medium text-text-secondary">
-            {filteredInvoices.length}{' '}
-            {filteredInvoices.length === 1 ? 'result' : 'results'}
+            {totalInvoices} {totalInvoices === 1 ? 'result' : 'results'}
           </span>
         </div>
 
@@ -565,13 +438,13 @@ export default function InvoicesPage() {
 
             <button
               type="button"
-              onClick={handleRetry}
+              onClick={() => void refetch()}
               className="mt-4 rounded-full bg-primary-base px-5 py-2.5 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover"
             >
               Try again
             </button>
           </div>
-        ) : filteredInvoices.length === 0 ? (
+        ) : invoices.length === 0 ? (
           <div className="flex min-h-56 flex-col items-center justify-center bg-background-main px-5 text-center">
             <div className="grid size-14 place-items-center rounded-2xl bg-background-muted">
               <Receipt size={23} className="text-text-tertiary" />
@@ -582,11 +455,9 @@ export default function InvoicesPage() {
             </p>
 
             <p className="mt-1 max-w-xs text-sm leading-6 text-text-tertiary">
-              {searchTerm
-                ? 'Try searching with another customer, invoice number or product.'
-                : activeStatus === 'Outstanding'
-                  ? 'There are no part-paid or owing invoices at the moment.'
-                  : 'There are no invoices in this category yet.'}
+              {search
+                ? 'Try searching with another customer, phone or invoice number.'
+                : 'There are no invoices in this category yet.'}
             </p>
 
             {hasFilters && (
@@ -606,66 +477,60 @@ export default function InvoicesPage() {
               <table className="w-full table-fixed bg-background-main text-left">
                 <thead>
                   <tr className="border-b border-border-subtle text-xs font-medium text-text-secondary">
-                    <th className="w-28 px-4 py-3.5 xl:px-5">Invoice</th>
+                    <th className="w-36 px-4 py-3.5 xl:px-5">Invoice</th>
                     <th className="px-4 py-3.5 xl:px-5">Customer</th>
                     <th className="hidden px-4 py-3.5 xl:table-cell xl:px-5">
                       Items
                     </th>
                     <th className="w-36 px-4 py-3.5 xl:px-5">Date</th>
                     <th className="w-32 px-4 py-3.5 xl:px-5">Amount</th>
-                    <th className="w-36 px-4 py-3.5 xl:px-5">Status</th>
+                    <th className="w-40 px-4 py-3.5 xl:px-5">Status</th>
                   </tr>
                 </thead>
 
                 <tbody className="divide-y divide-border-subtle">
-                  {paginatedInvoices.map((invoice) => {
-                    const customerName = getCustomerName(invoice);
-                    const amount = getInvoiceTotal(invoice);
+                  {invoices.map((invoice) => (
+                    <tr
+                      key={invoice._id}
+                      onClick={() => navigate(`/invoices/${invoice._id}`)}
+                      className="bg-background-main
+                      text-sm font-medium
+                      cursor-pointer text-text-secondary hover:text-primary-base transition hover:bg-background-card"
+                    >
+                      <td className="truncate px-4 py-4 xl:px-5">
+                        {shortReference(invoice.invoiceReference)}
+                      </td>
 
-                    return (
-                      <tr
-                        key={invoice.no}
-                        className="bg-background-main transition hover:bg-background-card"
-                      >
-                        <td className="truncate px-4 py-4 xl:px-5">
-                          <Link
-                            to={`/invoices/${invoice.no}`}
-                            className="text-sm font-medium text-text-secondary transition hover:text-primary-base"
-                          >
-                            {invoice.no}
-                          </Link>
-                        </td>
+                      <td className="px-4 py-4 xl:px-5">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <CustomerAvatar name={invoice.customerName} small />
 
-                        <td className="px-4 py-4 xl:px-5">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <CustomerAvatar name={customerName} small />
-
-                            <span className="min-w-0 truncate text-sm font-medium text-text-primary">
-                              {customerName}
-                            </span>
-                          </div>
-                        </td>
-
-                        <td className="hidden px-4 py-4 xl:table-cell xl:px-5">
-                          <span className="block truncate text-sm text-text-secondary">
-                            {getItemsSummary(invoice)}
+                          <span className="min-w-0 truncate text-sm font-medium text-text-primary">
+                            {invoice.customerName}
                           </span>
-                        </td>
+                        </div>
+                      </td>
 
-                        <td className="truncate px-4 py-4 text-sm text-text-secondary xl:px-5">
-                          {invoice.day} {invoice.time}
-                        </td>
+                      <td className="hidden px-4 py-4 xl:table-cell xl:px-5">
+                        <span className="block truncate text-sm text-text-secondary">
+                          {itemsSummary(invoice)}
+                        </span>
+                      </td>
 
-                        <td className="truncate px-4 py-4 text-sm font-bold text-text-primary xl:px-5">
-                          {formatNaira(amount)}
-                        </td>
+                      <td className="truncate px-4 py-4 text-sm text-text-secondary xl:px-5">
+                        {dayLabel(invoice.createdAt)}{' '}
+                        {timeLabel(invoice.createdAt)}
+                      </td>
 
-                        <td className="px-4 py-4 xl:px-5">
-                          <StatusBadge status={invoice.status} />
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      <td className="truncate px-4 py-4 text-sm font-bold text-text-primary xl:px-5">
+                        {formatNaira(koboToNaira(invoice.amountKobo))}
+                      </td>
+
+                      <td className="px-4 py-4 xl:px-5">
+                        <StatusBadge status={invoiceLabel(invoice)} />
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -679,38 +544,34 @@ export default function InvoicesPage() {
                   </p>
 
                   <div className="divide-y divide-border-subtle">
-                    {group.items.map((invoice) => {
-                      const customerName = getCustomerName(invoice);
-                      const amount = getInvoiceTotal(invoice);
+                    {group.items.map((invoice) => (
+                      <Link
+                        key={invoice._id}
+                        to={`/invoices/${invoice._id}`}
+                        className="flex items-center gap-3 bg-background-main py-4 transition active:bg-background-card"
+                      >
+                        <CustomerAvatar name={invoice.customerName} />
 
-                      return (
-                        <Link
-                          key={invoice.no}
-                          to={`/invoices/${invoice.no}`}
-                          className="flex items-center gap-3 bg-background-main py-4 transition active:bg-background-card"
-                        >
-                          <CustomerAvatar name={customerName} />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-text-primary">
+                            {invoice.customerName}
+                          </p>
 
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-text-primary">
-                              {customerName}
-                            </p>
+                          <p className="mt-1 text-xs text-text-tertiary">
+                            {shortReference(invoice.invoiceReference)} ·{' '}
+                            {timeLabel(invoice.createdAt)}
+                          </p>
+                        </div>
 
-                            <p className="mt-1 text-xs text-text-tertiary">
-                              {invoice.no} · {invoice.time}
-                            </p>
-                          </div>
+                        <div className="flex flex-none flex-col items-end gap-2">
+                          <span className="text-sm font-bold text-text-primary">
+                            {formatNaira(koboToNaira(invoice.amountKobo))}
+                          </span>
 
-                          <div className="flex flex-none flex-col items-end gap-2">
-                            <span className="text-sm font-bold text-text-primary">
-                              {formatNaira(amount)}
-                            </span>
-
-                            <StatusBadge status={invoice.status} />
-                          </div>
-                        </Link>
-                      );
-                    })}
+                          <StatusBadge status={invoiceLabel(invoice)} />
+                        </div>
+                      </Link>
+                    ))}
                   </div>
                 </div>
               ))}
@@ -725,7 +586,7 @@ export default function InvoicesPage() {
                 </span>{' '}
                 of{' '}
                 <span className="font-semibold text-text-primary">
-                  {filteredInvoices.length}
+                  {totalInvoices}
                 </span>{' '}
                 invoices
               </p>
