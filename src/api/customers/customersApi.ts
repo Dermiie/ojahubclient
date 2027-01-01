@@ -340,3 +340,86 @@ export function useDeleteCustomer() {
     },
   });
 }
+
+// ---------- For invoices: customers exactly as the server sends them ----------
+// The Customers page above works with UI-shaped rows (id, label, naira).
+// An invoice needs the raw fields: _id, priceProfileId, buyerType and the
+// balance in kobo. So these live here separately, and the two don't mix.
+
+export type BuyerType = 'retail' | 'semi_wholesale' | 'bulk_importer';
+
+export const BUYER_TYPE_LABELS: Record<BuyerType, string> = {
+  retail: 'Retail',
+  semi_wholesale: 'Semi-wholesale',
+  bulk_importer: 'Bulk importer',
+};
+
+// one customer as the server stores it
+export interface ApiCustomer {
+  _id: string;
+  businessId: string;
+  name: string;
+  phone: string;
+  buyerType: BuyerType;
+  priceProfileId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// the list adds three worked-out fields to each customer
+export interface ApiCustomerListItem extends ApiCustomer {
+  priceProfileName: string;
+  lastBought: string | null;
+  totalOwedKobo: number;
+}
+
+export interface CustomerOptionsParams {
+  search?: string;
+  limit?: number;
+}
+
+export interface CustomerOptionInput {
+  name: string;
+  phone: string;
+  buyerType: BuyerType;
+}
+
+export async function getCustomerOptions(
+  params: CustomerOptionsParams = {},
+): Promise<ApiCustomerListItem[]> {
+  const { data } = await api.get<
+    ApiSuccess<{ customers: ApiCustomerListItem[] }>
+  >('/api/customers', {
+    // leave out an empty search, so the server doesn't filter by ""
+    params: { search: params.search?.trim() || undefined, limit: params.limit },
+  });
+  return data.body.customers;
+}
+
+export async function createCustomerOption(
+  input: CustomerOptionInput,
+): Promise<ApiCustomer> {
+  const { data } = await api.post<ApiSuccess<{ customer: ApiCustomer }>>(
+    '/api/customers',
+    input,
+  );
+  return data.body.customer;
+}
+
+// the customer picker on New invoice
+export const useCustomerOptions = (params: CustomerOptionsParams = {}) =>
+  useQuery({
+    queryKey: [...customerKeys.all, 'options', params] as const,
+    queryFn: () => getCustomerOptions(params),
+    placeholderData: (prev) => prev,
+  });
+
+// "New customer" inside the picker
+export function useCreateCustomerOption() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createCustomerOption,
+    // refresh the Customers page and the picker
+    onSuccess: () => qc.invalidateQueries({ queryKey: customerKeys.all }),
+  });
+}
