@@ -2,9 +2,11 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PRICE_PROFILE_HINTS } from "../data/sample-data";
+import { PRICE_PROFILE_HINTS } from "../data/price-profiles";
 import type { CustomerRecord, PriceProfile } from "../types/customer";
 import { cn } from "@/lib/utils";
+// Reads the backend's error message
+import { parseApiError } from "@/api/api";
 
 const PROFILES: PriceProfile[] = ["Retail", "Semi-wholesale", "Bulk importer"];
 
@@ -14,7 +16,6 @@ const PROFILE_SHORT: Record<PriceProfile, string> = {
   "Bulk importer": "BI",
 };
 
-// Baltimore: replicated field styles from Code A for consistent visual design
 const FIELD_BOX =
   "flex h-[52px] w-full items-center overflow-hidden rounded-2xl border border-border-default bg-background-main transition-[border-color,box-shadow] focus-within:border-primary-base focus-within:ring-3 focus-within:ring-primary-base/20 data-invalid:border-destructive data-invalid:focus-within:ring-destructive/20";
 const FIELD_INPUT =
@@ -43,13 +44,12 @@ export default function NewCustomerForm({
     useState<PriceProfile>("Bulk importer");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // Baltimore: separate field-level errors to match Code A validation UX
   const [nameError, setNameError] = useState("");
   const [phoneError, setPhoneError] = useState("");
 
   useEffect(() => {
     setName(initial?.name ?? "");
-    // Baltimore: strip country code / leading zero so the "+234" prefix box stays clean (matches Code A)
+    // strip country code / leading zero so the "+234" prefix box stays clean
     setPhone(
       (initial?.phone ?? "")
         .replace(/\D/g, "")
@@ -64,7 +64,7 @@ export default function NewCustomerForm({
     setSaving(false);
   }, [initial]);
 
-  // Baltimore: validation protocol aligned with Code A (required name + valid Nigerian mobile)
+  // validation protocol (required name + valid Nigerian mobile)
   const validate = (): boolean => {
     let valid = true;
     setNameError("");
@@ -79,8 +79,8 @@ export default function NewCustomerForm({
 
     const digits = phone.replace(/\D/g, "");
     if (digits.length > 0) {
-      // Expect 10 digits after the +234 prefix (e.g. 8067712048)
-      if (digits.length !== 10 || !/^[789]/.test(digits)) {
+      // Expect 10 digits after the +234 prefix (e.g. 8067712048). Second digit must also be 0 or 1 (070, 080, 081, 090, 091)
+      if (!/^[789][01]\d{8}$/.test(digits)) {
         setPhoneError("Enter a valid Nigerian number, e.g. 8067712048");
         valid = false;
       }
@@ -98,7 +98,7 @@ export default function NewCustomerForm({
       setSaving(true);
       setError("");
       const digits = phone.replace(/\D/g, "");
-      // Baltimore: normalize to local display format used elsewhere (0XXXXXXXXXX)
+      // normalize to local display format used elsewhere (0XXXXXXXXXX)
       const formatted = digits
         ? `0${digits}`.replace(/(\d{4})(\d{3})(\d{4})/, "$1 $2 $3")
         : undefined;
@@ -108,8 +108,13 @@ export default function NewCustomerForm({
         phone: formatted,
         priceProfile,
       });
-    } catch {
-      setError("Could not save customer. Please try again.");
+    } catch (err) {
+      // show why the backend rejected the request
+      const { message, fieldErrors } = parseApiError(err);
+      const fields = Object.entries(fieldErrors).map(
+        ([field, text]) => `${field}: ${text}`,
+      );
+      setError([message, ...fields].join(" · "));
     } finally {
       setSaving(false);
     }
@@ -119,7 +124,7 @@ export default function NewCustomerForm({
 
   return (
     <div className="mx-auto flex min-h-[calc(100dvh-9rem)] w-full max-w-160 flex-col gap-5 md:mx-0 md:min-h-0 md:max-w-none md:gap-6">
-      {/* Baltimore: header structure + responsive title sizing closer to Code A */}
+      {/* header structure + responsive title */}
       <header className="flex items-center gap-3">
         <button
           type="button"
@@ -144,7 +149,7 @@ export default function NewCustomerForm({
         noValidate
         className="flex flex-1 flex-col gap-6 md:flex-none md:rounded-[28px] md:border md:border-border-default md:p-6"
       >
-        {/* Baltimore: name + number section styled exactly like Code A */}
+        {/* name + number section  */}
         <div className="flex flex-col gap-4 md:rounded-3xl md:border md:border-border-default md:p-5">
           <p className="text-b2-regular text-[#4E331C] md:text-b3-regular md:text-text-secondary">
             Just a name and number. They never need to sign up or download

@@ -1,234 +1,342 @@
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type ApiSuccess } from '@/api/api';
+import type { CustomerHistoryItem } from '@/features/customers/types/customer';
 
-// ---------- What the server sends ----------
+// ---------- Domain types ----------
 
-export type BuyerType = 'retail' | 'semi_wholesale' | 'bulk_importer';
+export type PriceProfile = 'Retail' | 'Semi-wholesale' | 'Bulk importer';
 
-export const BUYER_TYPE_LABELS: Record<BuyerType, string> = {
-  retail: 'Retail',
-  semi_wholesale: 'Semi-wholesale',
-  bulk_importer: 'Bulk importer',
-};
+export type CustomerFilter =
+  | 'all'
+  | 'owing'
+  | 'bulk-importer'
+  | 'semi-wholesale'
+  | 'retail';
 
-// one customer as the server stores it
-export interface ApiCustomer {
-  _id: string;
-  businessId: string;
+/** What the list + summary expect */
+export interface CustomerListItem {
+  id: string;
   name: string;
-  phone: string;
-  buyerType: BuyerType;
-  priceProfileId: string | null;
+  phone?: string;
+  priceProfile: PriceProfile;
+  balance: number; // naira (positive = owes you)
+  lastBought?: string;
+  boughtThisYear?: number;
+  invoiceCount?: number;
   createdAt: string;
-  updatedAt: string;
 }
 
-// the list adds three worked-out fields to each customer
-export interface ApiCustomerListItem extends ApiCustomer {
-  priceProfileName: string;
-  lastBought: string | null;
-  totalOwedKobo: number;
+export interface CustomerSummary {
+  totalOwed: number;
+  owingCount: number;
+  customersAddedThisWeek: number;
+  byPriceProfile: {
+    Retail: number;
+    'Semi-wholesale': number;
+    'Bulk importer': number;
+  };
 }
 
-export interface CustomersSummary {
-  totalCustomers: number;
-  totalOwedKobo: number;
-  customersByPriceProfile: {
-    priceProfileId: string; // '' for "Unassigned"
-    priceProfileName: string;
-    code: string;
-    customerCount: number;
-  }[];
-}
-
-export interface Pagination {
-  total: number;
+export interface CustomersListResult {
+  customers: CustomerListItem[];
+  summary: CustomerSummary;
   page: number;
-  limit: number;
-  totalPages: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
+  pageSize: number;
+  total: number;
 }
 
-// only the invoice fields the customer screen shows
-export interface CustomerInvoice {
-  _id: string;
-  invoiceReference: string;
-  items: { productName: string; quantity: number; lineTotalKobo: number }[];
-  amountKobo: number;
-  amountPaidKobo: number;
-  outstandingKobo: number;
-  status: 'draft' | 'open';
-  paymentStatus: 'unpaid' | 'partially_paid' | 'paid';
-  saleType: 'standard' | 'credit';
-  createdAt: string;
+export interface CustomerDetail extends CustomerListItem {
+  notes?: string;
+  history?: CustomerHistoryItem[];
+  invoices?: unknown[];
 }
 
-export interface CustomersList {
-  customers: ApiCustomerListItem[];
-  summary: CustomersSummary;
-  pagination: Pagination;
+export interface CustomerWriteInput {
+  name: string;
+  phone?: string;
+  priceProfile: PriceProfile;
 }
 
-export interface CustomerDetail {
-  customer: ApiCustomer;
-  invoices: CustomerInvoice[];
-  summary: {
+export interface ListCustomersParams {
+  search?: string;
+  filter?: CustomerFilter;
+  page?: number;
+  pageSize?: number;
+}
+
+// ---------- Raw API shapes (typed so .customer is valid) ----------
+interface CustomerApiRaw {
+  id?: string;
+  _id?: string;
+  name: string;
+  phone?: string;
+  priceProfile?: string;
+  price_profile?: string;
+  tier?: string;
+  balance?: number;
+  amountOwed?: number;
+  totalOwedKobo?: number;
+  lastBought?: string;
+  last_bought?: string;
+  boughtThisYear?: number;
+  bought_this_year?: number;
+  invoiceCount?: number;
+  invoice_count?: number;
+  createdAt?: string;
+  created_at?: string;
+  notes?: string;
+  history?: CustomerDetail['history'];
+  invoices?: unknown[];
+  buyerType?: string;
+}
+
+interface CustomerEnvelope {
+  customer: CustomerApiRaw;
+}
+
+interface CustomersListBody {
+  customers?: CustomerApiRaw[];
+  items?: CustomerApiRaw[];
+  data?: CustomerApiRaw[];
+  summary?: CustomerSummary;
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  pagination?: { total: number; page: number; limit: number };
+}
+
+// shape of GET /api/customers/:customerId
+interface CustomerDetailBody {
+  customer: CustomerApiRaw;
+  invoices?: unknown[];
+  summary?: {
     totalInvoices: number;
     outstandingInvoices: number;
     totalOutstandingKobo: number;
   };
-  pagination: Pagination;
 }
 
-// ---------- What we send ----------
+// ---------- Query keys ----------
+export const customerKeys = {
+  all: ['customers'] as const,
+  lists: () => [...customerKeys.all, 'list'] as const,
+  list: (params: ListCustomersParams) =>
+    [...customerKeys.lists(), params] as const,
+  details: () => [...customerKeys.all, 'detail'] as const,
+  detail: (id: string) => [...customerKeys.details(), id] as const,
+};
 
-export type CustomersFilter = 'all' | 'owing' | 'bulk' | 'semi_wholesale';
+// the backend's names for price profiles
+const BUYER_TYPES: Record<PriceProfile, string> = {
+  Retail: 'retail',
+  'Semi-wholesale': 'semi_wholesale',
+  'Bulk importer': 'bulk_importer',
+};
 
-export interface CustomersParams {
-  page?: number;
-  limit?: number;
-  search?: string;
-  filter?: CustomersFilter;
+// ---------- Mappers ----------
+function mapPriceProfile(raw: string): PriceProfile {
+  const v = raw.toLowerCase().replace(/[_-]/g, ' ');
+  if (v.includes('bulk')) return 'Bulk importer';
+  if (v.includes('semi')) return 'Semi-wholesale';
+  return 'Retail';
 }
 
-export interface CustomerDetailParams {
-  page?: number;
-  limit?: number;
+function mapListItem(raw: CustomerApiRaw): CustomerListItem {
+  return {
+    id: String(raw.id ?? raw._id),
+    name: raw.name,
+    phone: raw.phone ?? undefined,
+    // Read buyerType first
+    priceProfile: mapPriceProfile(
+      String(
+        raw.buyerType ??
+          raw.priceProfile ??
+          raw.price_profile ??
+          raw.tier ??
+          'Retail',
+      ),
+    ),
+    // Convert kobo to naira
+    balance:
+      raw.totalOwedKobo !== undefined
+        ? raw.totalOwedKobo / 100
+        : Number(raw.balance ?? raw.amountOwed ?? 0),
+    lastBought: raw.lastBought ?? raw.last_bought,
+    boughtThisYear: raw.boughtThisYear ?? raw.bought_this_year,
+    invoiceCount: raw.invoiceCount ?? raw.invoice_count,
+    // don't invent a date when the backend sends none
+    createdAt: raw.createdAt ?? raw.created_at ?? '',
+  };
 }
 
-export interface CustomerInput {
-  name: string;
-  phone: string;
-  buyerType: BuyerType;
+function unwrapCustomer(
+  body: CustomerEnvelope | CustomerApiRaw,
+): CustomerApiRaw {
+  if (body && typeof body === 'object' && 'customer' in body) {
+    return body.customer;
+  }
+  return body;
 }
 
-// ---------- Request functions ----------
-
-export async function getCustomers(
-  params: CustomersParams = {},
-): Promise<CustomersList> {
-  // leave out an empty search, so the server doesn't filter by ""
-  const search = params.search?.trim() || undefined;
-  const { data } = await api.get<ApiSuccess<CustomersList>>('/api/customers', {
-    params: { ...params, search },
+// ---------- Requests ----------
+export async function listCustomers(
+  params: ListCustomersParams = {},
+): Promise<CustomersListResult> {
+  const { data } = await api.get<
+    ApiSuccess<CustomersListBody | CustomerApiRaw[]>
+  >('/api/customers', {
+    params: {
+      search: params.search || undefined,
+      filter: params.filter === 'all' ? undefined : params.filter,
+      page: params.page ?? 1,
+      limit: params.pageSize ?? 20,
+    },
   });
-  return data.body;
+
+  const body = data.body;
+  const rows: CustomerApiRaw[] = Array.isArray(body)
+    ? body
+    : (body.customers ?? body.items ?? body.data ?? []);
+
+  const list = rows.map(mapListItem);
+
+  const summary: CustomerSummary =
+    !Array.isArray(body) && body.summary
+      ? body.summary
+      : {
+          totalOwed: list.reduce((s, c) => s + Math.max(0, c.balance), 0),
+          owingCount: list.filter((c) => c.balance > 0).length,
+          customersAddedThisWeek: 0,
+          byPriceProfile: {
+            Retail: list.filter((c) => c.priceProfile === 'Retail').length,
+            'Semi-wholesale': list.filter(
+              (c) => c.priceProfile === 'Semi-wholesale',
+            ).length,
+            'Bulk importer': list.filter(
+              (c) => c.priceProfile === 'Bulk importer',
+            ).length,
+          },
+        };
+
+  return {
+    customers: list,
+    summary, // Paging details are under body.pagination
+    page: !Array.isArray(body) ? (body.pagination?.page ?? 1) : 1,
+    pageSize: !Array.isArray(body)
+      ? (body.pagination?.limit ?? params.pageSize ?? 20)
+      : (params.pageSize ?? 20),
+    total: !Array.isArray(body)
+      ? (body.pagination?.total ?? list.length)
+      : list.length,
+  };
 }
 
-export async function getCustomer(
-  customerId: string,
-  params: CustomerDetailParams = {},
-): Promise<CustomerDetail> {
-  const { data } = await api.get<ApiSuccess<CustomerDetail>>(
-    `/api/customers/${customerId}`,
-    { params },
+// Read the balance and invoice count from body.summary
+export async function getCustomer(id: string): Promise<CustomerDetail> {
+  const { data } = await api.get<ApiSuccess<CustomerDetailBody>>(
+    `/api/customers/${id}`,
   );
-  return data.body;
+
+  const { customer, invoices, summary } = data.body;
+
+  return {
+    ...mapListItem(customer),
+    balance: (summary?.totalOutstandingKobo ?? 0) / 100,
+    invoiceCount: summary?.totalInvoices ?? 0,
+    notes: customer.notes,
+    history: customer.history ?? [],
+    invoices: invoices ?? [],
+  };
 }
 
 export async function createCustomer(
-  input: CustomerInput,
-): Promise<ApiCustomer> {
-  const { data } = await api.post<ApiSuccess<{ customer: ApiCustomer }>>(
-    '/api/customers',
-    input,
-  );
-  return data.body.customer;
+  input: CustomerWriteInput,
+): Promise<CustomerListItem> {
+  const { data } = await api.post<
+    ApiSuccess<CustomerEnvelope | CustomerApiRaw>
+  >('/api/customers', {
+    name: input.name,
+    phone: input.phone,
+    // Backend expects buyerType
+    buyerType: BUYER_TYPES[input.priceProfile],
+  });
+
+  return mapListItem(unwrapCustomer(data.body));
 }
 
-export async function updateCustomer({
-  customerId,
-  changes,
-}: {
-  customerId: string;
-  changes: Partial<CustomerInput>;
-}): Promise<ApiCustomer> {
-  const { data } = await api.patch<ApiSuccess<{ customer: ApiCustomer }>>(
-    `/api/customers/${customerId}`,
-    changes,
-  );
-  return data.body.customer;
+export async function updateCustomer(
+  id: string,
+  input: Partial<CustomerWriteInput>,
+): Promise<CustomerListItem> {
+  const { priceProfile, ...rest } = input;
+  const { data } = await api.patch<
+    ApiSuccess<CustomerEnvelope | CustomerApiRaw>
+  >(`/api/customers/${id}`, {
+    ...rest,
+    buyerType: priceProfile && BUYER_TYPES[priceProfile],
+  });
+
+  return mapListItem(unwrapCustomer(data.body));
 }
 
-export async function deleteCustomer(customerId: string): Promise<void> {
-  // TODO(backend): the route checks customerId in the body, not the URL.
-  // Remove `data` once it uses validate(customerIdSchema, "params").
-  await api.delete(`/api/customers/${customerId}`, { data: { customerId } });
+export async function deleteCustomer(id: string): Promise<void> {
+  // Also send the ID in the body, to satisfy backend validation
+  await api.delete(`/api/customers/${id}`, { data: { customerId: id } });
 }
 
-// ---------- Query keys and hooks ----------
-
-export const customerKeys = {
-  all: ['customers'] as const,
-  lists: ['customers', 'list'] as const,
-  list: (params: CustomersParams) => ['customers', 'list', params] as const,
-  detail: (customerId: string, params: CustomerDetailParams = {}) =>
-    ['customers', 'detail', customerId, params] as const,
-};
-
-// for the Customers list; keeps the old page on screen while the next loads
-export const useCustomers = (params: CustomersParams = {}) =>
-  useQuery({
+// ---------- Hooks ----------
+export function useCustomers(params: ListCustomersParams) {
+  return useQuery({
     queryKey: customerKeys.list(params),
-    queryFn: () => getCustomers(params),
-    placeholderData: keepPreviousData,
+    queryFn: () => listCustomers(params),
+    placeholderData: (prev) => prev,
   });
+}
 
-// for one customer's page; waits until there is an id
-export const useCustomer = (
-  customerId?: string,
-  params: CustomerDetailParams = {},
-) =>
-  useQuery({
-    queryKey: customerKeys.detail(customerId ?? '', params),
-    queryFn: () => getCustomer(customerId as string, params),
-    enabled: Boolean(customerId),
+export function useCustomer(id: string | undefined) {
+  return useQuery({
+    queryKey: customerKeys.detail(id ?? ''),
+    queryFn: () => getCustomer(id!),
+    enabled: Boolean(id),
   });
+}
 
 export function useCreateCustomer() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: createCustomer,
-    // a new customer changes the list and the summary cards
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: customerKeys.lists() });
+    },
   });
 }
 
 export function useUpdateCustomer() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: updateCustomer,
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: Partial<CustomerWriteInput>;
+    }) => updateCustomer(id, input),
     onSuccess: (customer) => {
-      // the details page shows the new values at once, with no refetch
-      queryClient.setQueriesData<CustomerDetail>(
-        { queryKey: ['customers', 'detail', customer._id] },
-        (old) => (old ? { ...old, customer } : old),
-      );
-      // the list's profile name and counts may change: refetch it next time
-      queryClient.invalidateQueries({
-        queryKey: customerKeys.lists,
-        refetchType: 'none',
+      void qc.invalidateQueries({ queryKey: customerKeys.lists() });
+      void qc.invalidateQueries({
+        queryKey: customerKeys.detail(customer.id),
       });
     },
   });
 }
 
 export function useDeleteCustomer() {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: deleteCustomer,
-    onSuccess: (_result, customerId) => {
-      queryClient.removeQueries({
-        queryKey: ['customers', 'detail', customerId],
-      });
-      queryClient.invalidateQueries({ queryKey: customerKeys.lists });
+    onSuccess: (_void, id) => {
+      void qc.invalidateQueries({ queryKey: customerKeys.lists() });
+      qc.removeQueries({ queryKey: customerKeys.detail(id) });
     },
   });
 }

@@ -260,39 +260,45 @@ const routes: RouteObject[] = [
               {
                 path: 'customers',
                 children: [
+                  // Customers homepage
                   {
                     index: true,
                     lazy: async () => {
                       const { default: Component } =
-                        await import('./Dashboard/customers');
+                        await import('@/features/customers/customers-page');
                       return { Component };
                     },
                   },
-                  // {
-                  //   path: "new",
-                  //   lazy: async () => {
-                  //     const { default: Component } =
-                  //       await import("@/features/customers/components/customer-form");
-                  //     return { Component };
-                  //   },
-                  // },
-                  // {
-                  //   // ROUTES: edit before :customerId so "edit" is not an id
-                  //   path: ":customerId/edit",
-                  //   lazy: async () => {
-                  //     const { default: Component } =
-                  //       await import("@/features/customers/components/customer-form");
-                  //     return { Component };
-                  //   },
-                  // },
-                  // {
-                  //   path: ":customerId",
-                  //   lazy: async () => {
-                  //     const { default: Component } =
-                  //       await import("@/features/customers/components/customer-detail");
-                  //     return { Component };
-                  //   },
-                  // },
+
+                  // Add customer
+                  {
+                    path: 'new',
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import('@/features/customers/customer-form-route');
+                      return { Component };
+                    },
+                  },
+
+                  // Edit customer
+                  {
+                    path: ':customerId/edit',
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import('@/features/customers/customer-form-route');
+                      return { Component };
+                    },
+                  },
+
+                  // Customer details
+                  {
+                    path: ':customerId',
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import('@/features/customers/customer-detail-route');
+                      return { Component };
+                    },
+                  },
                 ],
               },
 
