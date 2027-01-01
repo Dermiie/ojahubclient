@@ -1,17 +1,17 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type ApiSuccess } from "@/api/api";
-import type { CustomerHistoryItem } from "@/features/customers/types/customer";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, type ApiSuccess } from '@/api/api';
+import type { CustomerHistoryItem } from '@/features/customers/types/customer';
 
 // ---------- Domain types ----------
 
-export type PriceProfile = "Retail" | "Semi-wholesale" | "Bulk importer";
+export type PriceProfile = 'Retail' | 'Semi-wholesale' | 'Bulk importer';
 
 export type CustomerFilter =
-  | "all"
-  | "owing"
-  | "bulk-importer"
-  | "semi-wholesale"
-  | "retail";
+  | 'all'
+  | 'owing'
+  | 'bulk-importer'
+  | 'semi-wholesale'
+  | 'retail';
 
 /** What the list + summary expect */
 export interface CustomerListItem {
@@ -32,8 +32,8 @@ export interface CustomerSummary {
   customersAddedThisWeek: number;
   byPriceProfile: {
     Retail: number;
-    "Semi-wholesale": number;
-    "Bulk importer": number;
+    'Semi-wholesale': number;
+    'Bulk importer': number;
   };
 }
 
@@ -85,7 +85,7 @@ interface CustomerApiRaw {
   createdAt?: string;
   created_at?: string;
   notes?: string;
-  history?: CustomerDetail["history"];
+  history?: CustomerDetail['history'];
   invoices?: unknown[];
   buyerType?: string;
 }
@@ -118,27 +118,27 @@ interface CustomerDetailBody {
 
 // ---------- Query keys ----------
 export const customerKeys = {
-  all: ["customers"] as const,
-  lists: () => [...customerKeys.all, "list"] as const,
+  all: ['customers'] as const,
+  lists: () => [...customerKeys.all, 'list'] as const,
   list: (params: ListCustomersParams) =>
     [...customerKeys.lists(), params] as const,
-  details: () => [...customerKeys.all, "detail"] as const,
+  details: () => [...customerKeys.all, 'detail'] as const,
   detail: (id: string) => [...customerKeys.details(), id] as const,
 };
 
 // the backend's names for price profiles
 const BUYER_TYPES: Record<PriceProfile, string> = {
-  Retail: "retail",
-  "Semi-wholesale": "semi_wholesale",
-  "Bulk importer": "bulk_importer",
+  Retail: 'retail',
+  'Semi-wholesale': 'semi_wholesale',
+  'Bulk importer': 'bulk_importer',
 };
 
 // ---------- Mappers ----------
 function mapPriceProfile(raw: string): PriceProfile {
-  const v = raw.toLowerCase().replace(/[_-]/g, " ");
-  if (v.includes("bulk")) return "Bulk importer";
-  if (v.includes("semi")) return "Semi-wholesale";
-  return "Retail";
+  const v = raw.toLowerCase().replace(/[_-]/g, ' ');
+  if (v.includes('bulk')) return 'Bulk importer';
+  if (v.includes('semi')) return 'Semi-wholesale';
+  return 'Retail';
 }
 
 function mapListItem(raw: CustomerApiRaw): CustomerListItem {
@@ -153,7 +153,7 @@ function mapListItem(raw: CustomerApiRaw): CustomerListItem {
           raw.priceProfile ??
           raw.price_profile ??
           raw.tier ??
-          "Retail",
+          'Retail',
       ),
     ),
     // Convert kobo to naira
@@ -165,14 +165,14 @@ function mapListItem(raw: CustomerApiRaw): CustomerListItem {
     boughtThisYear: raw.boughtThisYear ?? raw.bought_this_year,
     invoiceCount: raw.invoiceCount ?? raw.invoice_count,
     // don't invent a date when the backend sends none
-    createdAt: raw.createdAt ?? raw.created_at ?? "",
+    createdAt: raw.createdAt ?? raw.created_at ?? '',
   };
 }
 
 function unwrapCustomer(
   body: CustomerEnvelope | CustomerApiRaw,
 ): CustomerApiRaw {
-  if (body && typeof body === "object" && "customer" in body) {
+  if (body && typeof body === 'object' && 'customer' in body) {
     return body.customer;
   }
   return body;
@@ -184,10 +184,10 @@ export async function listCustomers(
 ): Promise<CustomersListResult> {
   const { data } = await api.get<
     ApiSuccess<CustomersListBody | CustomerApiRaw[]>
-  >("/api/customers", {
+  >('/api/customers', {
     params: {
       search: params.search || undefined,
-      filter: params.filter === "all" ? undefined : params.filter,
+      filter: params.filter === 'all' ? undefined : params.filter,
       page: params.page ?? 1,
       limit: params.pageSize ?? 20,
     },
@@ -208,12 +208,12 @@ export async function listCustomers(
           owingCount: list.filter((c) => c.balance > 0).length,
           customersAddedThisWeek: 0,
           byPriceProfile: {
-            Retail: list.filter((c) => c.priceProfile === "Retail").length,
-            "Semi-wholesale": list.filter(
-              (c) => c.priceProfile === "Semi-wholesale",
+            Retail: list.filter((c) => c.priceProfile === 'Retail').length,
+            'Semi-wholesale': list.filter(
+              (c) => c.priceProfile === 'Semi-wholesale',
             ).length,
-            "Bulk importer": list.filter(
-              (c) => c.priceProfile === "Bulk importer",
+            'Bulk importer': list.filter(
+              (c) => c.priceProfile === 'Bulk importer',
             ).length,
           },
         };
@@ -254,7 +254,7 @@ export async function createCustomer(
 ): Promise<CustomerListItem> {
   const { data } = await api.post<
     ApiSuccess<CustomerEnvelope | CustomerApiRaw>
-  >("/api/customers", {
+  >('/api/customers', {
     name: input.name,
     phone: input.phone,
     // Backend expects buyerType
@@ -295,7 +295,7 @@ export function useCustomers(params: ListCustomersParams) {
 
 export function useCustomer(id: string | undefined) {
   return useQuery({
-    queryKey: customerKeys.detail(id ?? ""),
+    queryKey: customerKeys.detail(id ?? ''),
     queryFn: () => getCustomer(id!),
     enabled: Boolean(id),
   });

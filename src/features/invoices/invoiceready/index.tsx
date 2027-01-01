@@ -1,82 +1,52 @@
-import { useEffect, useState } from 'react';
-import { Check, Copy, Link2, MessageCircle, X, FileText } from 'lucide-react';
-import { Link, useParams } from 'react-router';
-
-import { Button } from '@/components/ui/button';
-
+import { useState } from 'react';
 import {
-  fetchInvoices,
-  fetchCustomers,
-  formatNaira,
-  getInvoiceTotal,
-  type Invoice,
-  type Customer,
-} from '@/lib/invoices';
+  Check,
+  Copy,
+  FileText,
+  Link2,
+  MessageCircle,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import { Link, useLocation, useParams } from 'react-router';
+
+import { parseApiError } from '@/api/api';
+import {
+  shortReference,
+  useInvoice,
+  useResendInvoice,
+  whatsAppUrl,
+  type SharedInvoice,
+} from '@/api/invoices/invoicesApi';
+import { Button } from '@/components/ui/button';
+import { formatNaira, koboToNaira } from '@/lib/money';
+import { toast, toastApiError } from '@/lib/toast';
+
+const timeLabel = (date: Date) =>
+  date
+    .toLocaleTimeString('en-NG', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    })
+    .replace(/\s/g, '')
+    .toLowerCase();
 
 export default function InvoiceReadyPage() {
-  const { invoiceNo } = useParams();
+  // the route calls it invoiceNo; it holds the invoice's _id
+  const { invoiceNo: invoiceId } = useParams();
+  const location = useLocation();
 
-  const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [customer, setCustomer] = useState<Customer | null>(null);
-  const [loading, setLoading] = useState(true);
+  // The payment link arrives from Review or Invoice details. The server
+  // shows a link only once, so after a refresh we offer to make a new one.
+  const arrived = (location.state as { shared?: SharedInvoice } | null)?.shared;
+  const resend = useResendInvoice();
+  const shared = resend.data ?? arrived;
+
+  const invoice = useInvoice(invoiceId);
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-
-    async function loadInvoice() {
-      try {
-        setLoading(true);
-        setError('');
-
-        const [invoices, customers] = await Promise.all([
-          fetchInvoices(),
-          fetchCustomers(),
-        ]);
-
-        const foundInvoice = invoices.find((item) => item.no === invoiceNo);
-
-        if (!active) return;
-
-        if (!foundInvoice) {
-          setInvoice(null);
-          setCustomer(null);
-          return;
-        }
-
-        const foundCustomer =
-          customers.find((item) => item.id === foundInvoice.customerId) ?? null;
-
-        setInvoice(foundInvoice);
-        setCustomer(foundCustomer);
-      } catch (err) {
-        console.error('Could not load invoice:', err);
-
-        if (active) {
-          setError('Unable to load this invoice. Please try again.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    if (invoiceNo) {
-      loadInvoice();
-    } else {
-      setInvoice(null);
-      setCustomer(null);
-      setLoading(false);
-    }
-
-    return () => {
-      active = false;
-    };
-  }, [invoiceNo]);
-
-  if (loading) {
+  if (invoice.isPending) {
     return (
       <div className="grid min-h-[350px] place-items-center bg-background-main">
         <div className="text-center">
@@ -89,7 +59,10 @@ export default function InvoiceReadyPage() {
     );
   }
 
-  if (error || !invoice) {
+  if (invoice.isError) {
+    const { status, message } = parseApiError(invoice.error);
+    const notFound = status === 404 || status === 400;
+
     return (
       <main className="min-h-[350px] bg-background-main p-5 sm:p-8">
         <div className="mx-auto max-w-lg rounded-2xl border border-border-default bg-background-main p-6 sm:p-8">
@@ -98,12 +71,11 @@ export default function InvoiceReadyPage() {
           </div>
 
           <h1 className="mt-5 text-xl font-bold text-text-primary sm:text-2xl">
-            {error ? 'Something went wrong' : 'Invoice not found'}
+            {notFound ? 'Invoice not found' : 'Something went wrong'}
           </h1>
 
           <p className="mt-3 text-sm leading-7 text-text-secondary sm:text-base">
-            {error ||
-              'This invoice could not be found in your saved invoice data.'}
+            {notFound ? 'This invoice no longer exists.' : message}
           </p>
 
           <Link
@@ -117,49 +89,35 @@ export default function InvoiceReadyPage() {
     );
   }
 
-  const total = getInvoiceTotal(invoice);
-  const customerName = customer?.name ?? 'Customer';
+  const data = invoice.data;
+  const customerName = data.customerName;
+  const reference = shortReference(data.invoiceReference);
+  const isPaid = data.paymentStatus === 'paid';
 
-  // Placeholder business name until it is connected to the
-  // signed-in business or organisation data.
-  const businessName = 'Adaeze Fabrics';
-
-  // Placeholder URL until public invoice links and payment
-  // provider integration are connected.
-  const payLink = `ojahub.com/pay/${invoice.no}`;
-  const fullPayLink = `https://${payLink}`;
-
-  const sentTime = new Date()
-    .toLocaleTimeString('en-NG', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    })
-    .replace(/\s/g, '')
-    .toLowerCase();
-
-  const messageIntro =
-    `Hello ${customerName}, thank you for your business at ${businessName}. ` +
-    `Your invoice for ` +
-    `${invoice.lines.map((line) => `${line.name} x${line.qty}`).join(', ')} ` +
-    `is ready. Total due: ${formatNaira(total)}. ` +
-    `View details and pay instantly here: `;
-
-  const message = `${messageIntro}${fullPayLink}`;
+  // "https://ojahub-test.vercel.app/pay/aB3xK9q" shown without "https://"
+  const payLink = shared?.paymentLink.replace(/^https?:\/\//, '') ?? '';
+  // the server's message, with the link styled on its own
+  const messageIntro = shared
+    ? shared.shareMessage.replace(shared.paymentLink, '')
+    : '';
+  const sentTime = timeLabel(data.sentAt ? new Date(data.sentAt) : new Date());
 
   const copyLink = async () => {
+    if (!shared) return;
     try {
-      await navigator.clipboard.writeText(fullPayLink);
+      await navigator.clipboard.writeText(shared.paymentLink);
       setCopied(true);
-
-      window.setTimeout(() => {
-        setCopied(false);
-      }, 2500);
-    } catch (err) {
-      console.error('Could not copy invoice link:', err);
-      setCopied(false);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      toast.error('Could not copy the link. Copy it from the box instead.');
     }
   };
+
+  const getNewLink = () =>
+    resend.mutate(data._id, {
+      onSuccess: () => toast.success('New payment link ready'),
+      onError: (error) => toastApiError(error),
+    });
 
   return (
     <main className="mx-auto min-h-full w-full max-w-[520px] bg-background-main px-4 py-5 sm:px-6 sm:py-8 lg:max-w-[1250px] lg:px-8">
@@ -199,7 +157,8 @@ export default function InvoiceReadyPage() {
             </h2>
 
             <p className="mt-2 break-words text-sm leading-6 text-text-secondary lg:mt-1">
-              {invoice.no} · {formatNaira(total)}
+              {reference} · {formatNaira(koboToNaira(data.outstandingKobo))} to
+              pay
               <span className="lg:hidden"> for {customerName}</span>
             </p>
           </div>
@@ -213,59 +172,90 @@ export default function InvoiceReadyPage() {
             </span>
           </div>
 
-          <div className="mt-4 rounded-xl rounded-tr-sm bg-success-light p-4 text-sm leading-6 text-text-primary shadow-sm">
-            <p className="whitespace-pre-wrap break-words">
-              {messageIntro}
-              <span className="break-all text-primary-base underline">
-                {payLink}
-              </span>
-            </p>
+          {shared ? (
+            <div className="mt-4 rounded-xl rounded-tr-sm bg-success-light p-4 text-sm leading-6 text-text-primary shadow-sm">
+              <p className="whitespace-pre-wrap break-words">
+                {messageIntro}
+                <span className="break-all text-primary-base underline">
+                  {payLink}
+                </span>
+              </p>
 
-            <div className="mt-2 flex justify-end">
-              <span className="text-xs text-text-secondary">{sentTime}</span>
+              <div className="mt-2 flex justify-end">
+                <span className="text-xs text-text-secondary">{sentTime}</span>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-4 rounded-xl bg-background-main/80 p-4 text-sm leading-6 text-text-secondary">
+              {isPaid
+                ? `${customerName} has paid this invoice in full.`
+                : 'For safety, a payment link is shown only once. Get a new link to send it to the customer again; the old link will stop working.'}
+            </div>
+          )}
         </section>
 
         {/* Invoice link */}
-        <section className="mt-5 flex min-w-0 items-center gap-3 rounded-xl border border-border-default bg-background-main px-4 py-3 lg:col-start-2 lg:row-start-2">
-          <Link2 size={18} className="flex-none text-text-secondary" />
+        {shared && (
+          <section className="mt-5 flex min-w-0 items-center gap-3 rounded-xl border border-border-default bg-background-main px-4 py-3 lg:col-start-2 lg:row-start-2">
+            <Link2 size={18} className="flex-none text-text-secondary" />
 
-          <p className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
-            {payLink}
-          </p>
+            <p className="min-w-0 flex-1 truncate text-sm font-medium text-text-primary">
+              {payLink}
+            </p>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={copyLink}
-            className="h-9 flex-none gap-2 rounded-lg border-border-default px-3 text-sm font-semibold text-text-primary hover:bg-primary-subtle"
-          >
-            {copied ? (
-              <Check size={16} className="text-success-base" />
-            ) : (
-              <Copy size={16} />
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={copyLink}
+              className="h-9 flex-none gap-2 rounded-lg border-border-default px-3 text-sm font-semibold text-text-primary hover:bg-primary-subtle"
+            >
+              {copied ? (
+                <Check size={16} className="text-success-base" />
+              ) : (
+                <Copy size={16} />
+              )}
 
-            {copied ? 'Copied' : 'Copy'}
-          </Button>
-        </section>
+              {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </section>
+        )}
 
         {/* Actions */}
         <section className="mt-10 space-y-3 lg:col-start-2 lg:row-start-3 lg:mt-3">
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(message)}`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary-base px-5 py-3 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover"
-          >
-            <MessageCircle size={18} />
-            Send on WhatsApp
-          </a>
+          {shared ? (
+            // a real link, not window.open after a request: browsers
+            // block pop-ups that open after waiting for the server
+            <a
+              href={whatsAppUrl(data.customerPhone, shared.shareMessage)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary-base px-5 py-3 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover"
+            >
+              <MessageCircle size={18} />
+              Send on WhatsApp
+            </a>
+          ) : (
+            !isPaid && (
+              <button
+                type="button"
+                onClick={getNewLink}
+                disabled={resend.isPending}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary-base px-5 py-3 text-sm font-semibold text-text-inverse transition hover:bg-primary-hover disabled:opacity-60"
+              >
+                <RefreshCw
+                  size={18}
+                  className={resend.isPending ? 'animate-spin' : ''}
+                />
+                {resend.isPending
+                  ? 'Getting a new link...'
+                  : 'Get a new payment link'}
+              </button>
+            )
+          )}
 
           <Link
-            to={`/invoices/${invoice.no}`}
+            to={`/invoices/${data._id}`}
             className="flex min-h-12 w-full items-center justify-center rounded-full border border-primary-base bg-background-main px-5 py-3 text-sm font-semibold text-primary-base transition hover:bg-primary-subtle"
           >
             Done, view invoice

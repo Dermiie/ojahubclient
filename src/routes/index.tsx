@@ -1,10 +1,10 @@
-import { createBrowserRouter, redirect, type RouteObject } from "react-router";
+import { createBrowserRouter, redirect, type RouteObject } from 'react-router';
 
-import Root from "./root/layout";
-import AuthLayout from "@/routes/auth/layout";
-import ErrorBoundary from "@/components/provider/error-boundary";
-import Suspense from "@/components/ui/suspense";
-import Onboarding from "./onboarding/layout";
+import Root from './root/layout';
+import AuthLayout from '@/routes/auth/layout';
+import ErrorBoundary from '@/components/provider/error-boundary';
+import Suspense from '@/components/ui/suspense';
+import Onboarding from './onboarding/layout';
 
 import {
   guestLoader,
@@ -13,22 +13,22 @@ import {
   requireBusinessLoader,
   stepFourLoader,
   stepThreeLoader,
-} from "./guards";
+} from './guards';
 
-import DashboardOverview from "./Dashboard";
-import DashboardLayout from "./Dashboard/layout";
-import LoadErrorBoundary from "@/components/provider/load-error-boundary";
+import DashboardOverview from './Dashboard';
+import DashboardLayout from './Dashboard/layout';
+import LoadErrorBoundary from '@/components/provider/load-error-boundary';
 
 const routes: RouteObject[] = [
   {
-    path: "/",
+    path: '/',
     Component: Root,
     ErrorBoundary,
     hydrateFallbackElement: <Suspense />,
     handle: {
       seo: {
-        title: "Oja Hub",
-        description: "Trade and connect with your customers.",
+        title: 'Oja Hub',
+        description: 'Trade and connect with your customers.',
       },
     },
     children: [
@@ -36,70 +36,70 @@ const routes: RouteObject[] = [
       {
         index: true,
         lazy: async () => {
-          const { default: Component } = await import("./landing");
+          const { default: Component } = await import('./landing');
           return { Component };
         },
         // Component: LandingPage,
         handle: {
           seo: {
-            title: "Run your market business from your phone",
+            title: 'Run your market business from your phone',
             description:
-              "Oja Hub keeps your products, stock, invoices and customers in one place.",
+              'Oja Hub keeps your products, stock, invoices and customers in one place.',
           },
         },
       },
       // AUTHENTICATION
       {
-        path: "auth",
+        path: 'auth',
         Component: AuthLayout,
         loader: guestLoader,
         children: [
           {
-            path: "login",
+            path: 'login',
             handle: {
               seo: {
-                title: "Oja Hub",
-                description: "Login to your account",
+                title: 'Oja Hub',
+                description: 'Login to your account',
               },
             },
             lazy: async () => {
-              const { default: Component } = await import("./auth/login");
+              const { default: Component } = await import('./auth/login');
               return { Component };
             },
           },
           {
-            path: "register",
+            path: 'register',
             handle: {
               seo: {
-                title: "Oja Hub",
-                description: "create an account",
+                title: 'Oja Hub',
+                description: 'create an account',
               },
             },
             lazy: async () => {
-              const { default: Component } = await import("./auth/register");
+              const { default: Component } = await import('./auth/register');
               return { Component };
             },
           },
           {
-            path: "forgot-password",
+            path: 'forgot-password',
             lazy: async () => {
               const { default: Component } =
-                await import("./auth/forgot-password");
+                await import('./auth/forgot-password');
               return { Component };
             },
           },
           {
-            path: "verify",
+            path: 'verify',
             lazy: async () => {
-              const { default: Component } = await import("./auth/verify");
+              const { default: Component } = await import('./auth/verify');
               return { Component };
             },
           },
           {
-            path: "set-new-password",
+            path: 'set-new-password',
             lazy: async () => {
               const { default: Component } =
-                await import("./auth/set-new-password");
+                await import('./auth/set-new-password');
               return { Component };
             },
           },
@@ -108,46 +108,46 @@ const routes: RouteObject[] = [
 
       // ONBOARDING
       {
-        path: "onboarding",
+        path: 'onboarding',
         Component: Onboarding,
         loader: onboardingLoader,
         children: [
           {
             index: true,
-            loader: () => redirect("step-one"),
+            loader: () => redirect('step-one'),
           },
           {
-            path: "step-one",
+            path: 'step-one',
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/stepone");
+                await import('./onboarding/stepone');
               return { Component };
             },
           },
           {
-            path: "step-two",
+            path: 'step-two',
             loader: requireBusinessLoader,
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/steptwo");
+                await import('./onboarding/steptwo');
               return { Component };
             },
           },
           {
-            path: "step-three",
+            path: 'step-three',
             loader: stepThreeLoader,
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/stepthree");
+                await import('./onboarding/stepthree');
               return { Component };
             },
           },
           {
-            path: "step-four",
+            path: 'step-four',
             loader: stepFourLoader,
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/stepfour");
+                await import('./onboarding/stepfour');
               return { Component };
             },
           },
@@ -160,29 +160,42 @@ const routes: RouteObject[] = [
           //   },
           // },
           {
-            path: "expired",
+            path: 'expired',
             lazy: async () => {
               const { default: Component } =
-                await import("./onboarding/expired");
+                await import('./onboarding/expired');
               return { Component };
             },
           },
         ],
       },
       {
-        path: "payment",
+        path: 'payment',
         loader: onboardingLoader,
         children: [
           {
-            path: "callback",
+            path: 'callback',
             lazy: async () => {
-              const { default: Component } = await import("./payment/callback");
+              const { default: Component } = await import('./payment/callback');
               return { Component };
             },
           },
         ],
       },
 
+      {
+        path: 'pay/:token',
+        lazy: async () => {
+          const { default: Component } = await import('./pay');
+          return { Component };
+        },
+        handle: {
+          seo: {
+            title: 'Pay your invoice',
+            description: 'Pay your OjaHub invoice securely by bank transfer.',
+          },
+        },
+      },
       // PROTECTED DASHBOARD ROUTES
       {
         loader: protectedLoader,
@@ -192,51 +205,51 @@ const routes: RouteObject[] = [
             Component: DashboardLayout,
             children: [
               {
-                path: "dashboard",
+                path: 'dashboard',
                 Component: DashboardOverview,
               },
 
               // INVOICES
               {
-                path: "invoices",
+                path: 'invoices',
                 children: [
                   {
                     index: true,
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/invoices/invoicepage");
+                        await import('../features/invoices/invoicepage');
                       return { Component };
                     },
                   },
                   {
-                    path: "new",
+                    path: 'new',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/invoices/newinvoice");
+                        await import('../features/invoices/newinvoice');
                       return { Component };
                     },
                   },
                   {
-                    path: "new/review",
+                    path: 'new/review',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/invoices/reviewinvoice");
+                        await import('../features/invoices/reviewinvoice');
                       return { Component };
                     },
                   },
                   {
-                    path: ":invoiceNo/ready",
+                    path: ':invoiceNo/ready',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/invoices/invoiceready");
+                        await import('../features/invoices/invoiceready');
                       return { Component };
                     },
                   },
                   {
-                    path: ":invoiceNo",
+                    path: ':invoiceNo',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/invoices/invoicedetail");
+                        await import('../features/invoices/invoicedetail');
                       return { Component };
                     },
                   },
@@ -245,44 +258,44 @@ const routes: RouteObject[] = [
 
               // CUSTOMERS
               {
-                path: "customers",
+                path: 'customers',
                 children: [
                   // Customers homepage
                   {
                     index: true,
                     lazy: async () => {
                       const { default: Component } =
-                        await import("@/features/customers/customers-page");
+                        await import('@/features/customers/customers-page');
                       return { Component };
                     },
                   },
 
                   // Add customer
                   {
-                    path: "new",
+                    path: 'new',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("@/features/customers/customer-form-route");
+                        await import('@/features/customers/customer-form-route');
                       return { Component };
                     },
                   },
 
                   // Edit customer
                   {
-                    path: ":customerId/edit",
+                    path: ':customerId/edit',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("@/features/customers/customer-form-route");
+                        await import('@/features/customers/customer-form-route');
                       return { Component };
                     },
                   },
 
                   // Customer details
                   {
-                    path: ":customerId",
+                    path: ':customerId',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("@/features/customers/customer-detail-route");
+                        await import('@/features/customers/customer-detail-route');
                       return { Component };
                     },
                   },
@@ -291,115 +304,115 @@ const routes: RouteObject[] = [
 
               // PRODUCTS
               {
-                path: "products",
+                path: 'products',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/products");
+                    await import('./Dashboard/products');
                   return { Component };
                 },
               },
               {
-                path: "products/:productId",
+                path: 'products/:productId',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("@/features/products/product-details-page");
+                    await import('@/features/products/product-details-page');
                   return { Component };
                 },
               },
               {
-                path: "products/new",
+                path: 'products/new',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("@/features/products/add-product-page");
+                    await import('@/features/products/add-product-page');
                   return { Component };
                 },
               },
               {
-                path: "products/:productId/edit",
+                path: 'products/:productId/edit',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("@/features/products/edit-product-page");
+                    await import('@/features/products/edit-product-page');
                   return { Component };
                 },
               },
               {
-                path: "products/:productId/price-profile",
+                path: 'products/:productId/price-profile',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("@/features/products/price-profile-page");
+                    await import('@/features/products/price-profile-page');
                   return { Component };
                 },
               },
               {
-                path: "products/stock",
+                path: 'products/stock',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("@/features/products/add-adjust-stock-page");
+                    await import('@/features/products/add-adjust-stock-page');
                   return { Component };
                 },
               },
 
               // LOCATIONS
               {
-                path: "locations",
+                path: 'locations',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/locations");
+                    await import('./Dashboard/locations');
                   return { Component };
                 },
               },
               {
-                path: "locations/new",
+                path: 'locations/new',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("../features/locations/new-location");
+                    await import('../features/locations/new-location');
                   return { Component };
                 },
               },
               {
-                path: "locations/:locationId",
+                path: 'locations/:locationId',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("../features/locations/details");
+                    await import('../features/locations/details');
                   return { Component };
                 },
               },
 
               // TRANSFERS
               {
-                path: "transfers",
+                path: 'transfers',
                 children: [
                   {
                     index: true,
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/transfers");
+                        await import('../features/transfers');
                       return { Component };
                     },
                   },
                   {
-                    path: ":transferId",
+                    path: ':transferId',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/transfers/Details");
-                      return { Component };
-                    },
-                  },
-
-                  {
-                    path: ":transferId/edit",
-                    lazy: async () => {
-                      const { default: Component } =
-                        await import("../features/transfers/new");
+                        await import('../features/transfers/Details');
                       return { Component };
                     },
                   },
 
                   {
-                    path: "new",
+                    path: ':transferId/edit',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/transfers/new");
+                        await import('../features/transfers/new');
+                      return { Component };
+                    },
+                  },
+
+                  {
+                    path: 'new',
+                    lazy: async () => {
+                      const { default: Component } =
+                        await import('../features/transfers/new');
                       return { Component };
                     },
                   },
@@ -408,72 +421,72 @@ const routes: RouteObject[] = [
 
               // PAYMENTS
               {
-                path: "payments",
+                path: 'payments',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/payments");
+                    await import('./Dashboard/payments');
                   return { Component };
                 },
               },
 
               // SETTINGS
               {
-                path: "settings",
+                path: 'settings',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("../features/settings");
+                    await import('../features/settings');
                   return { Component };
                 },
                 children: [
                   {
                     index: true,
-                    loader: () => redirect("/settings/business-profile"),
+                    loader: () => redirect('/settings/business-profile'),
                   },
                   {
-                    path: "business-profile",
+                    path: 'business-profile',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/business-profile");
+                        await import('../features/settings/business-profile');
                       return { Component };
                     },
                   },
                   {
-                    path: "billings",
+                    path: 'billings',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/billings");
+                        await import('../features/settings/billings');
                       return { Component };
                     },
                   },
                   {
-                    path: "billings/change-plan",
+                    path: 'billings/change-plan',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/billings/change-plan");
+                        await import('../features/settings/billings/change-plan');
                       return { Component };
                     },
                   },
                   {
-                    path: "payout",
+                    path: 'payout',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/payout");
+                        await import('../features/settings/payout');
                       return { Component };
                     },
                   },
                   {
-                    path: "account-security",
+                    path: 'account-security',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/account-security");
+                        await import('../features/settings/account-security');
                       return { Component };
                     },
                   },
                   {
-                    path: "account-security/change-password",
+                    path: 'account-security/change-password',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/account-security/change-password-page");
+                        await import('../features/settings/account-security/change-password-page');
                       return { Component };
                     },
                   },
@@ -482,75 +495,75 @@ const routes: RouteObject[] = [
 
               // SUPPORT
               {
-                path: "support",
+                path: 'support',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/support/helpLayout");
+                    await import('./Dashboard/support/helpLayout');
                   return { Component };
                 },
               },
               {
-                path: "support/:slug",
+                path: 'support/:slug',
                 children: [
                   {
                     index: true,
-                    loader: () => redirect("/settings/business-profile"),
+                    loader: () => redirect('/settings/business-profile'),
                   },
                   {
-                    path: "business-profile",
+                    path: 'business-profile',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/business-profile");
+                        await import('../features/settings/business-profile');
                       return { Component };
                     },
                   },
                   {
-                    path: "billings",
+                    path: 'billings',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/billings");
+                        await import('../features/settings/billings');
                       return { Component };
                     },
                   },
                   {
-                    path: "billings/change-plan",
+                    path: 'billings/change-plan',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/billings/change-plan");
+                        await import('../features/settings/billings/change-plan');
                       return { Component };
                     },
                   },
                   {
-                    path: "payout",
+                    path: 'payout',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/payout");
+                        await import('../features/settings/payout');
                       return { Component };
                     },
                   },
                   {
-                    path: "account-security",
+                    path: 'account-security',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/account-security");
+                        await import('../features/settings/account-security');
                       return { Component };
                     },
                   },
                   {
-                    path: "account-security/change-password",
+                    path: 'account-security/change-password',
                     lazy: async () => {
                       const { default: Component } =
-                        await import("../features/settings/account-security/change-password-page");
+                        await import('../features/settings/account-security/change-password-page');
                       return { Component };
                     },
                   },
                 ],
               },
               {
-                path: "support",
+                path: 'support',
                 lazy: async () => {
                   const { default: Component } =
-                    await import("./Dashboard/support");
+                    await import('./Dashboard/support');
                   return { Component };
                 },
               },

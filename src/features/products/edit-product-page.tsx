@@ -256,7 +256,7 @@ function EditProductForm({ product }: { product: Product }) {
             subtitle="Price drops automatically when a customer buys more."
           />
           {/* mobile only: the stock numbers, just to look at */}
-          <EditProductStock unit={soldBy} stock={product.stock} />
+          <EditProductStock unit={soldBy} />
         </div>
 
         {/* right column: the dark green Try it card (desktop only) */}
