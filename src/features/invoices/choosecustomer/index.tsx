@@ -13,8 +13,8 @@ import {
 import { parseApiError } from '@/api/api';
 import {
   BUYER_TYPE_LABELS,
-  useCreateCustomer,
-  useCustomers,
+  useCreateCustomerOption,
+  useCustomerOptions,
   type BuyerType,
 } from '@/api/customers/customersApi';
 import { formatNaira, koboToNaira } from '@/lib/money';
@@ -119,8 +119,8 @@ function CustomerDialog({
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  const list = useCustomers({ search, limit: 20 });
-  const customers = list.data?.customers ?? [];
+  const list = useCustomerOptions({ search, limit: 20 });
+  const customers = list.data ?? [];
 
   return (
     <div
@@ -308,7 +308,7 @@ function NewCustomerForm({
   const [phone, setPhone] = useState('');
   const [buyerType, setBuyerType] = useState<BuyerType>('retail');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const createCustomer = useCreateCustomer();
+  const createCustomer = useCreateCustomerOption();
 
   const save = () => {
     const next: Record<string, string> = {};
