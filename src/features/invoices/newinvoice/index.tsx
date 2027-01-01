@@ -16,7 +16,7 @@ import boxIcon from '@/features/products/assets/icons/box.svg';
 import AddItemModal from '../addItemModal';
 import ChooseCustomerDialog from '../choosecustomer';
 import {
-  estimateUnitPriceKobo,
+  estimateUnitPrice,
   toInvoiceInput,
   type InvoiceCustomer,
   type InvoiceLine,
@@ -136,8 +136,15 @@ export default function NewInvoicePage() {
     [productData],
   );
 
-  const priceOf = (productId: string, qty: number) =>
-    estimateUnitPriceKobo(productsById.get(productId), priceProfileId, qty);
+  const priceOf = (productId: string, qty: number) => {
+    const priceKobo = estimateUnitPrice(
+      productsById.get(productId),
+      priceProfileId,
+      qty,
+    );
+
+    return priceKobo !== null ? priceKobo / 100 : null;
+  };
 
   const total = lines.reduce((total, line) => {
     const product = productsById.get(line.productId);

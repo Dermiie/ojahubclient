@@ -50,7 +50,7 @@ export function toInvoiceInput(
 
 // A guide price while the trader builds the invoice: the tier of this price
 // profile that covers the quantity. Review shows the server's real price.
-export function estimateUnitPriceKobo(
+export function estimateUnitPrice(
   product: Product | undefined,
   priceProfileId: string | undefined,
   qty: number,
@@ -66,5 +66,5 @@ export function estimateUnitPriceKobo(
         (price.maxQuantity === null || qty <= price.maxQuantity),
     ) ?? tiers.filter((price) => qty >= price.minQuantity).at(-1);
 
-  return tier ? tier.priceKobo : null;
+  return tier ? tier.priceKobo / 1 : null;
 }

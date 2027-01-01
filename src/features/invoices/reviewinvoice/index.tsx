@@ -434,49 +434,51 @@ export default function ReviewPage() {
           )}
 
           {/* Actions */}
-          <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sending}
-              onClick={goBack}
-              className="h-11 flex-1 rounded-full border border-primary-base bg-background-main text-sm font-semibold text-primary-base hover:bg-primary-subtle"
-            >
-              Edit
-            </Button>
+          <div className="space-y-1 md:space-y-3">
+            <div className="flex flex-col gap-1 md:gap-3 pt-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sending}
+                onClick={goBack}
+                className="py-2 md:py-4 flex-1 rounded-full border border-primary-base bg-background-main text-sm font-semibold text-primary-base hover:bg-primary-subtle"
+              >
+                Edit
+              </Button>
 
-            <Button
-              type="button"
-              disabled={sending || !canTakeStock}
-              onClick={send}
-              className="h-11 flex-[1.8] rounded-full bg-primary-base text-sm font-semibold text-text-inverse hover:bg-primary-hover"
-            >
-              {sending ? 'Please wait...' : 'Create and send'}
-            </Button>
+              <Button
+                type="button"
+                disabled={sending || !canTakeStock}
+                onClick={send}
+                className="py-2 md:py-4 flex-[1.8] rounded-full bg-primary-base
+                 border border-primary-base  text-sm font-semibold text-text-inverse hover:bg-primary-hover"
+              >
+                {sending ? 'Please wait...' : 'Create and send'}
+              </Button>
+            </div>
+
+            <div className="flex flex-col gap-1 md:gap-3 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sending}
+                onClick={saveAsDraft}
+                className="py-2 md:py-4 flex-1 rounded-full border border-border-default bg-background-main text-sm font-semibold text-text-primary hover:bg-background-card"
+              >
+                Save draft
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={sending || !canTakeStock}
+                onClick={bookMeDown}
+                className="py-2 md:py-4 flex-1 rounded-full border border-secondary-base bg-background-main text-sm font-semibold text-secondary-base hover:bg-secondary-base/10"
+              >
+                Book me down
+              </Button>
+            </div>
           </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sending}
-              onClick={saveAsDraft}
-              className="h-11 flex-1 rounded-full border border-border-default bg-background-main text-sm font-semibold text-text-primary hover:bg-background-card"
-            >
-              Save draft
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              disabled={sending || !canTakeStock}
-              onClick={bookMeDown}
-              className="h-11 flex-1 rounded-full border border-secondary-base bg-background-main text-sm font-semibold text-secondary-base hover:bg-secondary-base/10"
-            >
-              Book me down
-            </Button>
-          </div>
-
           <p className="text-xs leading-5 text-text-tertiary">
             Book me down: {firstName} takes the goods now and pays later. No
             payment link is sent; you can remind them from the invoice.
