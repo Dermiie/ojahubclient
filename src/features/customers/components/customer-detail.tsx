@@ -1,4 +1,13 @@
-import { ChevronLeft, Phone, MessageCircle, Pencil, Plus, Trash2, Check, FileText } from "lucide-react";
+import {
+  ChevronLeft,
+  Phone,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Trash2,
+  Check,
+  FileText,
+} from "lucide-react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +29,7 @@ import type {
   PriceProfile,
 } from "../types/customer";
 
-// Baltimore – helpers that match Code A’s phone & date presentation
+// Helpers
 function toLocalPhone(phone: string) {
   const digits = phone.replace(/\D/g, "");
   return digits.startsWith("234") ? `0${digits.slice(3)}` : digits;
@@ -41,21 +50,20 @@ type CustomerDetailProps = {
   customer: CustomerRecord;
   onBack: () => void;
   onEdit: () => void;
-  // FREEDOM: Callback for deleting a customer.
   onDelete: () => void;
+  deleteError?: string;
 };
 
-// Baltimore – status colours aligned with Code A
 function statusStyle(status: HistoryStatus): string {
   switch (status) {
     case "Booked down":
-      return "bg-[#f8ecdf] text-[#8a5a33]"; // brand-sand / brand-brown
+      return "bg-[#f8ecdf] text-[#8a5a33]";
     case "Part-paid":
       return "bg-[#dbeafe] text-[#2563eb]";
     case "Paid":
       return "bg-[#e8f6ec] text-success-base";
     case "Cancelled":
-      return "bg-[#FDECEC] text-[#B42318]";
+      return "bg-[#FDECEC] text-error-base";
     default:
       return "bg-background-card text-text-secondary";
   }
@@ -70,20 +78,22 @@ function statusDot(status: HistoryStatus): string {
     case "Paid":
       return "bg-success-base";
     case "Cancelled":
-      return "bg-[#B42318]";
+      return "bg-error-base";
     default:
       return "bg-text-tertiary";
   }
 }
 
-// Baltimore – price-profile chip tones (Code A)
+// price-profile chip tones
 const CHIP_TONES: Record<PriceProfile, string> = {
-  Retail: "bg-[#f8ecdf] text-[#8a5a33]",
-  "Semi-wholesale": "bg-[#e7f3ec] text-primary-active",
-  "Bulk importer": "bg-[#e7f3ec] text-primary-active",
+  Retail: "bg-[#d9d9d9]/50 text-[#4a5650] border-[0.44px] border-[#4a5650]/30",
+  "Semi-wholesale":
+    "bg-[#e7f3ec] text-primary-active border-[0.44px] border-primary-active/30",
+  "Bulk importer":
+    "bg-[#f8ecdf] text-[#8a5a33] border-[0.44px] border-[#8a5a33]/30",
 };
 
-// Baltimore – desktop history column grid (matches Code A proportions)
+// desktop history column grid
 const HISTORY_COLUMNS =
   "lg:grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.8fr)_minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1fr)]";
 
@@ -92,7 +102,7 @@ function HistoryRow({ item }: { item: CustomerHistoryItem }) {
 
   return (
     <li className="border-b border-border-subtle last:border-b-0">
-      {/* Baltimore – desktop table row */}
+      {/* desktop table row */}
       <div className={`hidden ${HISTORY_COLUMNS} items-center`}>
         <div className="px-6 py-3.5 text-b2-medium text-text-secondary">
           {item.item}
@@ -107,7 +117,9 @@ function HistoryRow({ item }: { item: CustomerHistoryItem }) {
           <span
             className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${statusStyle(item.status)}`}
           >
-            <span className={`size-1.5 rounded-full ${statusDot(item.status)}`} />
+            <span
+              className={`size-1.5 rounded-full ${statusDot(item.status)}`}
+            />
             {item.status}
           </span>
         </div>
@@ -130,7 +142,7 @@ function MobileHistoryItem({ item }: { item: CustomerHistoryItem }) {
 
   return (
     <div className="flex items-center gap-3 border-b border-border-subtle py-3.5 last:border-b-0">
-      {/* Baltimore – icon tile matching Code A */}
+      {/* icon tile */}
       <span
         className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${
           isPayment
@@ -174,6 +186,7 @@ export default function CustomerDetail({
   onBack,
   onEdit,
   onDelete,
+  deleteError,
 }: CustomerDetailProps) {
   const owes = customer.balance > 0;
   const history = customer.history ?? [];
@@ -185,22 +198,22 @@ export default function CustomerDetail({
       })
     : "";
 
-  const waNumber = (customer.phone ?? "").replace(/\D/g, "");
+  // wa.me needs 234 instead of the leading 0
+  const waNumber = (customer.phone ?? "")
+    .replace(/\D/g, "")
+    .replace(/^0/, "234");
   const callHref = customer.phone
     ? `tel:${customer.phone.replace(/\s/g, "")}`
     : undefined;
-  const waHref = waNumber
-    ? `https://wa.me/${waNumber}`
-    : undefined;
+  const waHref = waNumber ? `https://wa.me/${waNumber}` : undefined;
 
-  // Baltimore – action button base style from Code A
+  // Action button
   const ACTION =
     "flex h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-background-card text-b2-medium text-text-primary transition-colors hover:bg-background-muted lg:h-11.5 lg:flex-row lg:gap-2 lg:rounded-full lg:bg-white lg:hover:bg-primary-subtle";
 
   return (
-    // Baltimore – outer container matches Code A max-width + gap behaviour
     <div className="mx-auto flex w-full max-w-160 flex-col gap-5 lg:max-w-none lg:gap-6">
-      {/* Baltimore – mobile / tablet header (back + Edit pill) */}
+      {/*  mobile / tablet header (back + Edit pill) */}
       <div className="flex items-center justify-between lg:hidden">
         <button
           type="button"
@@ -221,7 +234,7 @@ export default function CustomerDetail({
         </button>
       </div>
 
-      {/* Baltimore – desktop header (eyebrow + title + actions) */}
+      {/* desktop header */}
       <div className="hidden flex-wrap items-center justify-between gap-4 lg:flex">
         <div className="flex min-w-0 items-center gap-4">
           <button
@@ -233,7 +246,9 @@ export default function CustomerDetail({
             <ChevronLeft className="size-5" />
           </button>
           <div className="flex min-w-0 flex-col gap-[4.838px]">
-            <span className="text-[11.289px] text-text-secondary">Customers</span>
+            <span className="text-[11.289px] text-text-secondary">
+              Customers
+            </span>
             <h1 className="truncate text-[27.416px] font-bold leading-[32.254px] tracking-[-0.8064px] text-text-primary">
               {customer.name}
             </h1>
@@ -258,11 +273,11 @@ export default function CustomerDetail({
         </div>
       </div>
 
-      {/* Baltimore – two-column body layout */}
+      {/* two-column body layout */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] lg:items-start lg:gap-6">
-        {/* Baltimore – profile card (centered on mobile, card on desktop) */}
+        {/* profile card (centered on mobile, card on desktop) */}
         <section className="flex flex-col items-center gap-4 lg:rounded-3xl lg:bg-background-card lg:p-5">
-          {/* Baltimore – large initials avatar */}
+          {/* large initials avatar */}
           <span
             aria-hidden="true"
             className="flex size-24 shrink-0 items-center justify-center rounded-[28px] bg-[#2f5c3e] text-[34px] font-semibold leading-none tracking-[-0.02em] text-text-inverse lg:size-30 lg:rounded-[32px] lg:text-[42px]"
@@ -291,7 +306,7 @@ export default function CustomerDetail({
             </span>
           </div>
 
-          {/* Baltimore – action tiles (3-col mobile, 2-col desktop) */}
+          {/* action tiles (3-col mobile, 2-col desktop) */}
           <div className="grid w-full grid-cols-3 gap-2 lg:grid-cols-2 lg:gap-3">
             <a
               href={callHref}
@@ -309,7 +324,7 @@ export default function CustomerDetail({
               <MessageCircle className="size-5 lg:size-4" />
               WhatsApp
             </a>
-            {/* Baltimore – New invoice only on mobile/tablet */}
+            {/* New invoice only on mobile/tablet */}
             <Link
               to="/invoices/new"
               className="flex h-19.5 flex-col items-center justify-center gap-1.5 rounded-2xl bg-primary-base text-b2-medium text-text-inverse transition-colors hover:bg-primary-hover lg:hidden"
@@ -319,7 +334,7 @@ export default function CustomerDetail({
             </Link>
           </div>
 
-          {/* Baltimore – yearly stats (desktop only) */}
+          {/* yearly stats (desktop only) */}
           <dl className="hidden w-full grid-cols-2 gap-4 px-1 pt-1 lg:grid">
             <div className="flex flex-col gap-1">
               <dt className="text-b3-regular text-text-secondary">
@@ -340,10 +355,10 @@ export default function CustomerDetail({
 
         {/* right column */}
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-          {/* Baltimore – balance card (owes vs all-clear) */}
+          {/* balance card (owes vs all-clear) */}
           {owes ? (
             <section className="relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-secondary-active p-5 text-text-inverse lg:flex-row lg:items-end lg:justify-between lg:px-6 lg:py-6">
-              {/* Baltimore – CardRings SVG */}
+              {/* CardRings SVG */}
               <svg
                 aria-hidden="true"
                 viewBox="0 0 136 134"
@@ -401,7 +416,7 @@ export default function CustomerDetail({
               </div>
             </section>
           ) : (
-            // Baltimore – All clear state
+            // – All clear state
             <section className="flex items-center gap-4 rounded-3xl bg-primary-subtle p-5 lg:px-6 lg:py-7">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-success-light text-success-base">
                 <Check className="size-6" />
@@ -420,7 +435,7 @@ export default function CustomerDetail({
             </section>
           )}
 
-          {/* Baltimore – History section */}
+          {/* History section */}
           {history.length === 0 ? (
             <section className="flex flex-col gap-3">
               <h2 className="text-h5-bold text-text-primary lg:hidden">
@@ -446,7 +461,7 @@ export default function CustomerDetail({
                 </h2>
               </div>
 
-              {/* Baltimore – desktop column headers */}
+              {/* desktop column headers */}
               <div
                 className={`hidden h-12 border-b border-border-subtle ${HISTORY_COLUMNS}`}
               >
@@ -480,15 +495,21 @@ export default function CustomerDetail({
         </div>
       </div>
 
-      {/* FREEDOM: Delete customer action at the bottom-right of the details page. */}
+      {/* rejected delete message */}
+      {deleteError && (
+        <p role="alert" className="text-right text-b3-regular text-error-base">
+          {deleteError}
+        </p>
+      )}
+      {/* Delete customer action at the bottom-right of the details page. */}
       <div className="flex justify-end border-t border-border-subtle pt-4">
         <AlertDialog>
-          <AlertDialogTrigger className=" flex items-center gap-2 rounded-full border border-[#B42318] py-3 px-4 text-b1-medium text-[#B42318] hover:bg-[#FDECEC] hover:text-red-700">
+          <AlertDialogTrigger className=" flex items-center gap-2 rounded-full border border-error-base py-3 px-4 text-b1-medium text-error-base hover:bg-[#FDECEC] hover:text-red-700">
             <Trash2 className="size-4" />
             Delete customer
           </AlertDialogTrigger>
 
-          {/* FREEDOM: Shadcn confirmation modal for the destructive action. */}
+          {/* Shadcn confirmation modal for the destructive action. */}
           <AlertDialogContent className="max-w-106.25 rounded-2xl">
             <AlertDialogHeader>
               <AlertDialogTitle className="text-h4-bold font-bold text-text-primary">
@@ -505,10 +526,10 @@ export default function CustomerDetail({
                 Cancel
               </AlertDialogCancel>
 
-              {/* FREEDOM: Only confirm triggers the parent's deletion callback. */}
+              {/* Only confirm triggers the parent's deletion callback. */}
               <AlertDialogAction
                 onClick={onDelete}
-                className="rounded-full bg-[#B42318] text-[#FDECEC] hover:text-[#B42318] hover:border hover:border-[#B42318] hover:bg-[#FDECEC] py-3 px-4 h-11.25 text-[16px] font-semibold tracking-[-2%]"
+                className="rounded-full bg-error-base text-[#FDECEC] hover:text-error-base hover:border hover:border-error-base hover:bg-[#FDECEC] py-3 px-4 h-11.25 text-[16px] font-semibold tracking-[-2%]"
               >
                 Delete customer
               </AlertDialogAction>
