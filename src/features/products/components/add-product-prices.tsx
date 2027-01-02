@@ -15,6 +15,8 @@ type Props = {
   onPriceChange: (key: keyof Prices, value: string) => void;
   // the message under the retail box, empty when the price is fine
   retailError?: string;
+  // the id of a saved product (Edit page), the Manage profiles link needs it
+  productId?: string;
 };
 
 // the small label above a field
@@ -41,11 +43,12 @@ export default function AddProductPrices({
   prices,
   onPriceChange,
   retailError,
+  productId,
 }: Props) {
   const navigate = useNavigate();
 
-  // opens the Price profile page
-  const goToProfiles = () => navigate("/products/price-profile");
+  // opens the Price profile page of this product
+  const goToProfiles = () => navigate(`/products/${productId}/price-profile`);
 
   return (
     <>
@@ -61,14 +64,16 @@ export default function AddProductPrices({
               Only retail is required. Each customer gets their profile’s price
             </p>
           </div>
-          {/* opens the Price profile page */}
-          <button
-            type="button"
-            onClick={goToProfiles}
-            className="py-[6.49px] text-[11px] font-medium leading-[1.3] tracking-[-0.02em] text-[#257349]"
-          >
-            Manage profiles
-          </button>
+          {/* opens the Price profile page, only for a product that is already saved */}
+          {productId && (
+            <button
+              type="button"
+              onClick={goToProfiles}
+              className="py-[6.49px] text-[11px] font-medium leading-[1.3] tracking-[-0.02em] text-[#257349]"
+            >
+              Manage profiles
+            </button>
+          )}
         </div>
 
         {/* the three fields */}
@@ -119,13 +124,16 @@ export default function AddProductPrices({
           <h2 className="text-[16px] font-medium leading-[1.3] text-text-primary">
             Prices per {unit}
           </h2>
-          <button
-            type="button"
-            onClick={goToProfiles}
-            className="py-2 text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-[#257349]"
-          >
-            Manage profiles
-          </button>
+          {/* only for a product that is already saved */}
+          {productId && (
+            <button
+              type="button"
+              onClick={goToProfiles}
+              className="py-2 text-[12px] font-medium leading-[1.3] tracking-[-0.02em] text-[#257349]"
+            >
+              Manage profiles
+            </button>
+          )}
         </div>
 
         {/* the three rows */}

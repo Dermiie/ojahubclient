@@ -241,11 +241,13 @@ function EditProductForm({ product }: { product: Product }) {
             onPhotoChange={setPhoto}
             existingPhoto={product.coverImage ?? product.image}
           />
+          {/* the product is saved, so Manage profiles can open its Price profile page */}
           <AddProductPrices
             unit={soldBy}
             prices={prices}
             onPriceChange={changePrice}
             retailError={errors.retail}
+            productId={product.id}
           />
           <AddProductPriceBreaks
             unit={soldBy}
