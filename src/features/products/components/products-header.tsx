@@ -4,12 +4,32 @@ import { useNavigate } from "react-router";
 import truckIcon from "../assets/icons/truck.svg";
 import addIcon from "../assets/icons/add.svg";
 import searchIcon from "../assets/icons/search-mobile.svg";
+import closeIcon from "../assets/icons/close.svg";
 import logoMobile from "../assets/icons/logo-mobile.svg";
 import { Button } from "@/components/ui/button";
 
-export default function ProductsHeader() {
+// the page gives us the search text, a way to change it, and the open or closed search bar (mobile)
+type Props = {
+  search: string;
+  onSearchChange: (value: string) => void;
+  searchOpen: boolean;
+  onSearchOpenChange: (open: boolean) => void;
+};
+
+export default function ProductsHeader({
+  search,
+  onSearchChange,
+  searchOpen,
+  onSearchOpenChange,
+}: Props) {
   // lets a button take the user to another page
   const navigate = useNavigate();
+
+  // close the search bar and clear what was typed, so the whole list comes back
+  const closeSearch = () => {
+    onSearchChange("");
+    onSearchOpenChange(false);
+  };
 
   return (
     <>
@@ -48,34 +68,66 @@ export default function ProductsHeader() {
 
       {/* mobile view */}
       <div className="flex items-center gap-3 lg:hidden">
-        {/* the logo and the title */}
-        <div className="flex items-center gap-3">
-          <img src={logoMobile} alt="Ojahub" className="size-[46px]" />
-          <h1 className="text-[30px] font-bold leading-[34px] text-text-primary">
-            Stock
-          </h1>
-        </div>
+        {searchOpen ? (
+          <>
+            {/* the search bar, it takes the place of the logo, the title and the buttons */}
+            <div className="flex h-[46px] min-w-0 flex-1 items-center gap-[10px] rounded-full border border-border-default bg-background-card px-4">
+              <img src={searchIcon} alt="" className="size-5 shrink-0" />
+              <input
+                type="text"
+                autoFocus
+                value={search}
+                onChange={(event) => onSearchChange(event.target.value)}
+                placeholder="Search products"
+                aria-label="Search products"
+                className="min-w-0 flex-1 bg-transparent text-[16px] tracking-[-0.02em] text-text-primary outline-none placeholder:text-text-tertiary"
+              />
+            </div>
 
-        {/* the search and add buttons on the right */}
-        <div className="ml-auto flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Search"
-            className="flex size-[46px] items-center justify-center rounded-full border border-border-default bg-white"
-          >
-            <img src={searchIcon} alt="" className="size-5" />
-          </button>
+            {/* the close button, it also clears the search */}
+            <button
+              type="button"
+              aria-label="Close search"
+              onClick={closeSearch}
+              className="flex size-[46px] shrink-0 items-center justify-center rounded-full border border-border-default bg-white"
+            >
+              <img src={closeIcon} alt="" className="size-5" />
+            </button>
+          </>
+        ) : (
+          <>
+            {/* the logo and the title */}
+            <div className="flex items-center gap-3">
+              <img src={logoMobile} alt="Ojahub" className="size-[46px]" />
+              <h1 className="text-[30px] font-bold leading-[34px] text-text-primary">
+                Stock
+              </h1>
+            </div>
 
-          {/* the add button opens the Add product page for now */}
-          <button
-            type="button"
-            aria-label="Add stock"
-            onClick={() => navigate("/products/new")}
-            className="flex size-[46px] items-center justify-center rounded-full bg-primary-base"
-          >
-            <img src={addIcon} alt="" className="size-5" />
-          </button>
-        </div>
+            {/* the search and add buttons on the right */}
+            <div className="ml-auto flex items-center gap-2">
+              {/* the search button opens the search bar */}
+              <button
+                type="button"
+                aria-label="Search"
+                onClick={() => onSearchOpenChange(true)}
+                className="flex size-[46px] items-center justify-center rounded-full border border-border-default bg-white"
+              >
+                <img src={searchIcon} alt="" className="size-5" />
+              </button>
+
+              {/* the add button opens the Add product page for now */}
+              <button
+                type="button"
+                aria-label="Add stock"
+                onClick={() => navigate("/products/new")}
+                className="flex size-[46px] items-center justify-center rounded-full bg-primary-base"
+              >
+                <img src={addIcon} alt="" className="size-5" />
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </>
   );

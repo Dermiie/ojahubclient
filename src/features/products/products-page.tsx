@@ -24,6 +24,8 @@ export default function ProductsPage() {
   const [search, setSearch] = useState("");
   // the search word we send to the server, it waits a moment after typing stops
   const [searchWord, setSearchWord] = useState("");
+  // is the search bar open on mobile (the page keeps this, so it stays open whichever part of the page shows)
+  const [searchOpen, setSearchOpen] = useState(false);
   // which page of products we are on
   const [page, setPage] = useState(1);
   // which button is picked: all products or only low stock
@@ -127,11 +129,21 @@ export default function ProductsPage() {
     setPage(1);
   };
 
+  // the header is the same everywhere, the mobile search button needs the search from this page
+  const header = (
+    <ProductsHeader
+      search={search}
+      onSearchChange={setSearch}
+      searchOpen={searchOpen}
+      onSearchOpenChange={setSearchOpen}
+    />
+  );
+
   // still waiting for the server: grey boxes in the shape of the page
   if (isLoading) {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
-        <ProductsHeader />
+        {header}
         <div className="lg:hidden">
           <ProductsTabs />
         </div>
@@ -144,7 +156,7 @@ export default function ProductsPage() {
   if (isError) {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
-        <ProductsHeader />
+        {header}
         <div className="lg:hidden">
           <ProductsTabs />
         </div>
@@ -171,7 +183,7 @@ export default function ProductsPage() {
   if (allProducts.length === 0 && searchWord === "") {
     return (
       <div className="flex flex-col gap-[15px] lg:gap-[26px]">
-        <ProductsHeader />
+        {header}
         {/* the tabs only show on mobile in the empty design */}
         <div className="lg:hidden">
           <ProductsTabs />
@@ -185,7 +197,7 @@ export default function ProductsPage() {
     <div className="flex flex-col lg:gap-[26px]">
       {/* header and tabs: 15px apart on mobile, the tabs only show on mobile */}
       <div className="flex flex-col gap-[15px] lg:gap-[18px]">
-        <ProductsHeader />
+        {header}
         <div className="lg:hidden">
           <ProductsTabs />
         </div>
