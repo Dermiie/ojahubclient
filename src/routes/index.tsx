@@ -48,6 +48,13 @@ const routes: RouteObject[] = [
           },
         },
       },
+      {
+        path: 'about',
+        lazy: async () => {
+          const { default: Component } = await import('./landing/about');
+          return { Component };
+        },
+      },
       // AUTHENTICATION
       {
         path: 'auth',
