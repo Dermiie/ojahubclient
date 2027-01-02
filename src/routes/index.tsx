@@ -501,78 +501,91 @@ const routes: RouteObject[] = [
               },
 
               // SUPPORT
+              // {
+              //   path: 'support',
+              //   lazy: async () => {
+              //     const { default: Component } =
+              //       await import('./Dashboard/support/helpLayout');
+              //     return { Component };
+              //   },
+              // },
+              // {
+              //   path: 'support/:slug',
+              //   children: [
+              //     {
+              //       index: true,
+              //       loader: () => redirect('/settings/business-profile'),
+              //     },
+              //     {
+              //       path: 'business-profile',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/business-profile');
+              //         return { Component };
+              //       },
+              //     },
+              //     {
+              //       path: 'billings',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/billings');
+              //         return { Component };
+              //       },
+              //     },
+              //     {
+              //       path: 'billings/change-plan',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/billings/change-plan');
+              //         return { Component };
+              //       },
+              //     },
+              //     {
+              //       path: 'payout',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/payout');
+              //         return { Component };
+              //       },
+              //     },
+              //     {
+              //       path: 'account-security',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/account-security');
+              //         return { Component };
+              //       },
+              //     },
+              //     {
+              //       path: 'account-security/change-password',
+              //       lazy: async () => {
+              //         const { default: Component } =
+              //           await import('../features/settings/account-security/change-password-page');
+              //         return { Component };
+              //       },
+              //     },
+              //   ],
+              // },
               {
                 path: 'support',
-                lazy: async () => {
-                  const { default: Component } =
-                    await import('./Dashboard/support/helpLayout');
-                  return { Component };
-                },
-              },
-              {
-                path: 'support/:slug',
                 children: [
                   {
                     index: true,
-                    loader: () => redirect('/settings/business-profile'),
-                  },
-                  {
-                    path: 'business-profile',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/settings/business-profile');
+                        await import('./Dashboard/support');
                       return { Component };
                     },
                   },
                   {
-                    path: 'billings',
+                    path: ':slug',
                     lazy: async () => {
                       const { default: Component } =
-                        await import('../features/settings/billings');
-                      return { Component };
-                    },
-                  },
-                  {
-                    path: 'billings/change-plan',
-                    lazy: async () => {
-                      const { default: Component } =
-                        await import('../features/settings/billings/change-plan');
-                      return { Component };
-                    },
-                  },
-                  {
-                    path: 'payout',
-                    lazy: async () => {
-                      const { default: Component } =
-                        await import('../features/settings/payout');
-                      return { Component };
-                    },
-                  },
-                  {
-                    path: 'account-security',
-                    lazy: async () => {
-                      const { default: Component } =
-                        await import('../features/settings/account-security');
-                      return { Component };
-                    },
-                  },
-                  {
-                    path: 'account-security/change-password',
-                    lazy: async () => {
-                      const { default: Component } =
-                        await import('../features/settings/account-security/change-password-page');
+                        await import('./Dashboard/support/helpLayout');
                       return { Component };
                     },
                   },
                 ],
-              },
-              {
-                path: 'support',
-                lazy: async () => {
-                  const { default: Component } =
-                    await import('./Dashboard/support');
-                  return { Component };
-                },
               },
             ],
           },

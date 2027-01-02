@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router';
 import {
   ChevronDown,
+  CircleQuestionMark,
   CloudOff,
   CreditCard,
   Pencil,
@@ -33,6 +34,7 @@ const LINKS: { label: string; icon: LucideIcon; to: string }[] = [
     to: '/settings/account-security',
   },
   { label: 'Subscription', icon: CreditCard, to: '/settings/billings' },
+  { label: 'Help and Support', icon: CircleQuestionMark, to: '/support' },
 ];
 
 /** "owner" → "Owner" */

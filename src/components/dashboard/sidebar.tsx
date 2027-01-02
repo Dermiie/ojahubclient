@@ -135,6 +135,7 @@ const mobileBottomNavGroup = [
   '/locations',
   '/transfers',
   '/payments',
+  '/support',
   '/settings/business-profile',
   '/settings/billings',
   '/settings/payout',
@@ -422,7 +423,7 @@ export default function Sidebar({
             <div className="relative z-10 flex h-full items-center justify-around px-2">
               {/* HOME */}
               <NavLink
-                to="/"
+                to="/dashboard"
                 end
                 onClick={onMobileClose}
                 className={({ isActive }) =>
