@@ -31,6 +31,14 @@ type Errors = { name?: string; category?: string; retail?: string };
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
 
+// where each customer type starts buying at, the design has no box for it yet
+// (the owner can change them on the Price profile page)
+const SEMI_MINIMUM = 12;
+const BULK_MINIMUM = 20;
+
+// one price as we send it, the money in kobo
+type Tier = { id: string; minimum: number; priceKobo: number };
+
 export default function AddProductPage() {
   const navigate = useNavigate();
 
@@ -39,7 +47,7 @@ export default function AddProductPage() {
   const uploadImage = useUploadProductImage();
   // true while the product or its photo is being sent, the save buttons use this
   const saving = createProduct.isPending || uploadImage.isPending;
-  // the price profiles from the server, we need the Retail one
+  // the price profiles from the server, we need their ids to send the prices
   // we also know if they are still loading or if the request failed
   const {
     data: profiles,
@@ -197,20 +205,49 @@ export default function AddProductPage() {
       .filter(([, quantity]) => quantity > 0)
       .map(([locationId, quantity]) => ({ locationId, quantity }));
 
-    // for now we send the retail price only, as one tier from 1 upwards
-    // TODO: semi-wholesale, bulk and price breaks
+    // a typed price in kobo, an empty box means "Same as retail"
+    const retailKobo = nairaToKobo(Number(prices.retail));
+    const priceOf = (typed: string) =>
+      Number(typed) > 0 ? nairaToKobo(Number(typed)) : retailKobo;
+
+    // the prices, lowest minimum first: Retail from 1, then Semi-wholesale, then Bulk importer
+    const tiers: Tier[] = [
+      { id: retailProfile._id, minimum: 1, priceKobo: retailKobo },
+    ];
+    const semiProfile = profiles?.find(
+      (profile: PriceProfile) => profile.code === "semi_wholesale",
+    );
+    if (semiProfile) {
+      tiers.push({
+        id: semiProfile._id,
+        minimum: SEMI_MINIMUM,
+        priceKobo: priceOf(prices.semiWholesale),
+      });
+    }
+    const bulkProfile = profiles?.find(
+      (profile: PriceProfile) => profile.code === "bulk_importer",
+    );
+    if (bulkProfile) {
+      tiers.push({
+        id: bulkProfile._id,
+        minimum: BULK_MINIMUM,
+        priceKobo: priceOf(prices.bulk),
+      });
+    }
+
+    // TODO: price breaks
     return {
       name: name.trim(),
       unit: soldBy,
       category,
-      prices: [
-        {
-          priceProfileId: retailProfile._id,
-          minQuantity: 1,
-          maxQuantity: null,
-          priceKobo: nairaToKobo(Number(prices.retail)),
-        },
-      ],
+      // each price runs up to the next minimum, the last one has no top
+      prices: tiers.map((tier, index) => ({
+        priceProfileId: tier.id,
+        minQuantity: tier.minimum,
+        maxQuantity:
+          index < tiers.length - 1 ? tiers[index + 1].minimum - 1 : null,
+        priceKobo: tier.priceKobo,
+      })),
       // the server saves the product and its stock together, or neither
       openingStock: openingStock.length > 0 ? openingStock : undefined,
     };
