@@ -1,7 +1,8 @@
 // The Sold this week card on the Product details page: the totals and a small bar chart.
 import type { DailySale, Product } from "../types";
+import { useProductSales } from "../use-product-sales";
 
-// the last 7 days, all on zero (used until the sales route is ready)
+// the last 7 days, all on zero (used while the sales are still loading)
 function emptyWeek(): { revenue: number; days: DailySale[] } {
   const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const days: DailySale[] = [];
@@ -16,8 +17,9 @@ function emptyWeek(): { revenue: number; days: DailySale[] } {
 }
 
 export default function ProductSoldChart({ product }: { product: Product }) {
-  // TODO: use the real sales when the sales route is ready
-  const sales = product.weeklySales ?? emptyWeek();
+  // the real sales of this product, worked out from the invoices
+  const { data } = useProductSales(product.id);
+  const sales = data ?? emptyWeek();
 
   // the total sold this week
   const total = sales.days.reduce((sum, day) => sum + day.quantity, 0);
